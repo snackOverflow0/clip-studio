@@ -11,7 +11,8 @@ export interface Draft {
   trimStart: number;
   trimEnd: number;           // trimEnd - trimStart <= 30
   effect: string;            // effect slug applied while recording
-  filter: string;            // extra filter chosen in the editor (slug)
+  filter: string;            // color filter chosen in the editor (slug)
+  overlay: string;           // motion/texture effect chosen in the editor (slug)
   texts: TextLayer[];
   stickers: StickerLayer[];
   sound: string | null;

@@ -1,0 +1,309 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import Timeline from "@/components/editor/Timeline";
+import Sheet from "@/components/Sheet";
+import {
+  ArrowLeftIcon, ChevronRightIcon, ExpandIcon, FilterIcon, MusicIcon, PauseIcon, PlayIcon, PlusIcon,
+  RedoIcon, ScissorsIcon, SparklesIcon, StickerIcon, TextIcon, UndoIcon, XIcon, CheckIcon,
+} from "@/components/icons";
+import { getDraft, setDraft, updateDraft, MAX_SECONDS, type Draft, type StickerLayer, type TextLayer } from "@/lib/draft";
+import { FILTERS, OVERLAYS, filterCss, overlayStyle } from "@/lib/filters";
+import { sounds } from "@/lib/mock";
+import { clock } from "@/lib/format";
+
+type Tool = "trim" | "text" | "stickers" | "effects" | "filters" | null;
+interface Layers { texts: TextLayer[]; stickers: StickerLayer[]; filter: string; overlay: string }
+
+const STICKERS = ["😍", "🔥", "✨", "💖", "😂", "🎉", "👑", "🌸", "😎", "💯", "🌊", "🍜"];
+const TEXT_COLORS = ["#ffffff", "#17191f", "#ff5b64", "#ff8b91", "#fde047", "#38bdf8"];
+
+// Edit Video: preview, trim, text, stickers, effects, filters and music, then Export.
+export default function EditPage() {
+  const router = useRouter();
+  const video = useRef<HTMLVideoElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [draft, setLocal] = useState<Draft | null>(null);
+  const [ready, setReady] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [tool, setTool] = useState<Tool>(null);
+  const [layers, setLayers] = useState<Layers>({ texts: [], stickers: [], filter: "none", overlay: "none" });
+  const [past, setPast] = useState<Layers[]>([]);
+  const [future, setFuture] = useState<Layers[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [textInput, setTextInput] = useState("");
+  const [textColor, setTextColor] = useState(TEXT_COLORS[0]);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [big, setBig] = useState(false);
+  const dragging = useRef<{ id: string; kind: "text" | "sticker" } | null>(null);
+
+  useEffect(() => {
+    const d = getDraft();
+    if (d) {
+      setLocal(d);
+      setLayers({ texts: d.texts, stickers: d.stickers, filter: d.filter, overlay: d.overlay });
+    }
+    setReady(true);
+  }, []);
+
+  // Keep playback inside the trimmed range.
+  const onTimeUpdate = () => {
+    const v = video.current;
+    if (!v || !draft) return;
+    if (v.currentTime >= draft.trimEnd || v.currentTime < draft.trimStart - 0.05) v.currentTime = draft.trimStart;
+    setTime(v.currentTime);
+  };
+
+  const togglePlay = () => {
+    const v = video.current;
+    if (!v) return;
+    if (v.paused) { v.play().catch(() => {}); setPlaying(true); } else { v.pause(); setPlaying(false); }
+  };
+
+  const commit = (next: Layers) => {
+    setPast((p) => [...p.slice(-30), layers]);
+    setFuture([]);
+    setLayers(next);
+  };
+  const undo = () => { const prev = past.at(-1); if (!prev) return; setFuture((f) => [layers, ...f]); setPast((p) => p.slice(0, -1)); setLayers(prev); };
+  const redo = () => { const nxt = future[0]; if (!nxt) return; setPast((p) => [...p, layers]); setFuture((f) => f.slice(1)); setLayers(nxt); };
+
+  const setTrim = (trimStart: number, trimEnd: number) => {
+    if (!draft) return;
+    const d = { ...draft, trimStart, trimEnd };
+    setLocal(d);
+    updateDraft({ trimStart, trimEnd });
+    if (video.current && (video.current.currentTime < trimStart || video.current.currentTime > trimEnd)) video.current.currentTime = trimStart;
+  };
+
+  const addText = () => {
+    const text = textInput.trim();
+    if (!text) return;
+    commit({ ...layers, texts: [...layers.texts, { id: `t${Date.now()}`, text, x: 0.5, y: 0.45, color: textColor, size: 26 }] });
+    setTextInput("");
+    setTool(null);
+  };
+
+  const addSticker = (emoji: string) => {
+    commit({ ...layers, stickers: [...layers.stickers, { id: `s${Date.now()}`, emoji, x: 0.3 + Math.random() * 0.4, y: 0.3 + Math.random() * 0.3, size: 56 }] });
+    setTool(null);
+  };
+
+  const removeLayer = (id: string) => {
+    commit({ ...layers, texts: layers.texts.filter((t) => t.id !== id), stickers: layers.stickers.filter((s) => s.id !== id) });
+    setSelected(null);
+  };
+
+  // Drag text and stickers around the preview.
+  const onStageMove = (e: React.PointerEvent) => {
+    const d = dragging.current;
+    const r = stage.current?.getBoundingClientRect();
+    if (!d || !r) return;
+    const x = Math.min(Math.max((e.clientX - r.left) / r.width, 0.05), 0.95);
+    const y = Math.min(Math.max((e.clientY - r.top) / r.height, 0.05), 0.95);
+    setLayers((l) => d.kind === "text"
+      ? { ...l, texts: l.texts.map((t) => (t.id === d.id ? { ...t, x, y } : t)) }
+      : { ...l, stickers: l.stickers.map((s) => (s.id === d.id ? { ...s, x, y } : s)) });
+  };
+
+  const exportClip = () => {
+    if (!draft) return;
+    updateDraft({ ...layers });
+    router.push("/create/publish");
+  };
+
+  const useSample = () => {
+    const d: Draft = {
+      url: "/samples/clip2.mp4", mimeType: "video/mp4", duration: 10, trimStart: 0, trimEnd: 10,
+      effect: "none", filter: "none", overlay: "none", texts: [], stickers: [], sound: null, source: "upload",
+    };
+    setDraft(d);
+    setLocal(d);
+  };
+
+  if (!ready) return null;
+
+  if (!draft) {
+    return (
+      <main className="grid flex-1 place-items-center p-8 text-center">
+        <div>
+          <p className="font-semibold">No clip to edit yet</p>
+          <p className="mt-1 text-sm text-muted">Record or upload a clip first, or try the editor with a sample.</p>
+          <div className="mt-5 flex justify-center gap-2">
+            <Link href="/create" className="coral-gradient rounded-full px-5 py-2.5 text-sm font-semibold text-white">Record</Link>
+            <button onClick={useSample} className="rounded-full bg-surface px-5 py-2.5 text-sm font-semibold">Use a sample</button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const overlay = overlayStyle(layers.overlay);
+  const length = draft.trimEnd - draft.trimStart;
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden">
+      <header className="flex h-14 shrink-0 items-center justify-between px-3 pt-[env(safe-area-inset-top)]">
+        <button onClick={() => router.back()} aria-label="Back" className="rounded-full p-1.5 hover:bg-surface"><ArrowLeftIcon width={22} height={22} /></button>
+        <h1 className="text-[16px] font-semibold">Edit Video</h1>
+        <button onClick={exportClip} disabled={length > MAX_SECONDS + 0.05} className="coral-gradient rounded-lg px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Export</button>
+      </header>
+
+      {/* Preview */}
+      <div className={`relative mx-4 overflow-hidden rounded-2xl bg-black ${big ? "flex-1" : "aspect-[9/12]"}`}>
+        <div
+          ref={stage}
+          className="absolute inset-0"
+          onPointerMove={onStageMove}
+          onPointerUp={() => { if (dragging.current) { commit(layers); dragging.current = null; } }}
+          onClick={(e) => { if (e.target === e.currentTarget) { setSelected(null); togglePlay(); } }}
+        >
+          <video
+            ref={video}
+            src={draft.url}
+            playsInline
+            loop={false}
+            onLoadedMetadata={(e) => { e.currentTarget.currentTime = draft.trimStart; }}
+            onTimeUpdate={onTimeUpdate}
+            onEnded={() => { if (video.current) { video.current.currentTime = draft.trimStart; video.current.play().catch(() => {}); } }}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+            style={{ filter: filterCss(layers.filter) }}
+          />
+          {overlay && <div className="pointer-events-none absolute inset-0" style={overlay} />}
+          {layers.texts.map((t) => (
+            <span
+              key={t.id}
+              onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); dragging.current = { id: t.id, kind: "text" }; setSelected(t.id); }}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-move touch-none select-none whitespace-pre rounded-md px-2 py-0.5 font-bold ${selected === t.id ? "outline outline-2 outline-dashed outline-white" : ""}`}
+              style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, color: t.color, fontSize: t.size, textShadow: "0 2px 8px rgba(0,0,0,0.45)" }}
+            >
+              {t.text}
+            </span>
+          ))}
+          {layers.stickers.map((s) => (
+            <span
+              key={s.id}
+              onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); dragging.current = { id: s.id, kind: "sticker" }; setSelected(s.id); }}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-move touch-none select-none ${selected === s.id ? "rounded-lg outline outline-2 outline-dashed outline-white" : ""}`}
+              style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%`, fontSize: s.size }}
+            >
+              {s.emoji}
+            </span>
+          ))}
+          {!playing && (
+            <span className="pointer-events-none absolute left-1/2 top-1/2 grid size-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-black/40 text-white backdrop-blur-sm">
+              <PlayIcon width={28} height={28} />
+            </span>
+          )}
+          {selected && (
+            <button onClick={() => removeLayer(selected)} className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white">
+              <XIcon width={14} height={14} /> Delete
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Transport */}
+      <div className="flex items-center gap-3 px-5 py-3">
+        <button onClick={togglePlay} aria-label={playing ? "Pause" : "Play"}>{playing ? <PauseIcon width={20} height={20} /> : <PlayIcon width={20} height={20} />}</button>
+        <span className="text-xs tabular-nums text-muted">{clock(Math.max(0, time - draft.trimStart))} / {clock(length)}</span>
+        <div className="ml-auto flex items-center gap-4 text-muted">
+          <button onClick={undo} disabled={!past.length} aria-label="Undo" className="disabled:opacity-30"><UndoIcon width={20} height={20} /></button>
+          <button onClick={redo} disabled={!future.length} aria-label="Redo" className="disabled:opacity-30"><RedoIcon width={20} height={20} /></button>
+          <button onClick={() => setBig((b) => !b)} aria-label="Toggle large preview"><ExpandIcon width={20} height={20} /></button>
+        </div>
+      </div>
+
+      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-[max(env(safe-area-inset-bottom),16px)]">
+        <div className="flex items-center gap-2">
+          <div className="flex-1">
+            <Timeline url={draft.url} duration={draft.duration} start={draft.trimStart} end={draft.trimEnd} current={time} onChange={setTrim}
+              onSeek={(t) => { if (video.current) video.current.currentTime = t; }} />
+          </div>
+          <Link href="/create" aria-label="Add more footage" className="mb-5 grid size-9 place-items-center rounded-lg bg-surface"><PlusIcon width={18} height={18} /></Link>
+        </div>
+
+        {/* Tools */}
+        <div className="mt-3 grid grid-cols-5 gap-2">
+          {([
+            ["trim", ScissorsIcon, "Trim"], ["text", TextIcon, "Text"], ["stickers", StickerIcon, "Stickers"],
+            ["effects", SparklesIcon, "Effects"], ["filters", FilterIcon, "Filters"],
+          ] as const).map(([id, Icon, label]) => (
+            <button key={id} onClick={() => setTool(tool === id ? null : id)}
+              className={`flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] font-medium ${tool === id ? "bg-coral/10 text-coral" : "bg-surface"}`}>
+              <Icon width={20} height={20} /> {label}
+            </button>
+          ))}
+        </div>
+
+        {tool === "trim" && (
+          <p className="mt-3 rounded-xl bg-surface p-3 text-xs text-muted">Drag the white handles on the filmstrip. Clips can be up to {MAX_SECONDS} seconds; tap the strip to jump.</p>
+        )}
+        {tool === "text" && (
+          <div className="mt-3 rounded-xl bg-surface p-3">
+            <div className="flex gap-2">
+              <input value={textInput} onChange={(e) => setTextInput(e.target.value)} maxLength={60} placeholder="Type something"
+                className="h-10 flex-1 rounded-lg bg-bg px-3 text-sm outline-none" onKeyDown={(e) => e.key === "Enter" && addText()} />
+              <button onClick={addText} disabled={!textInput.trim()} className="rounded-lg bg-coral px-4 text-sm font-semibold text-white disabled:opacity-40">Add</button>
+            </div>
+            <div className="mt-2 flex gap-2">
+              {TEXT_COLORS.map((c) => (
+                <button key={c} onClick={() => setTextColor(c)} aria-label={`Color ${c}`}
+                  className={`size-7 rounded-full border-2 ${textColor === c ? "border-coral" : "border-line"}`} style={{ background: c }} />
+              ))}
+            </div>
+          </div>
+        )}
+        {tool === "stickers" && (
+          <div className="mt-3 grid grid-cols-6 gap-2 rounded-xl bg-surface p-3">
+            {STICKERS.map((s) => <button key={s} onClick={() => addSticker(s)} className="rounded-lg py-1.5 text-2xl hover:bg-bg">{s}</button>)}
+          </div>
+        )}
+        {tool === "effects" && (
+          <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+            {OVERLAYS.map((o) => (
+              <button key={o.slug} onClick={() => commit({ ...layers, overlay: o.slug })}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm ${layers.overlay === o.slug ? "bg-coral text-white" : "bg-surface"}`}>{o.name}</button>
+            ))}
+          </div>
+        )}
+        {tool === "filters" && (
+          <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+            {FILTERS.map((f) => (
+              <button key={f.slug} onClick={() => commit({ ...layers, filter: f.slug })} className="flex w-16 shrink-0 flex-col items-center gap-1 text-[11px]">
+                <span className={`block h-20 w-16 overflow-hidden rounded-lg ${layers.filter === f.slug ? "ring-2 ring-coral" : ""}`}
+                  style={{ background: "linear-gradient(160deg,#ff8b91,#7c3aed 60%,#17191f)", filter: f.css }} />
+                {f.name}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <button onClick={() => setMusicOpen(true)} className="mt-3 flex w-full items-center gap-3 rounded-xl bg-surface px-4 py-3 text-sm font-medium">
+          <MusicIcon width={18} height={18} /> {draft.sound ?? "Add Music"}
+          <ChevronRightIcon width={18} height={18} className="ml-auto text-muted" />
+        </button>
+      </div>
+
+      <Sheet open={musicOpen} onClose={() => setMusicOpen(false)} title="Add music">
+        <ul className="no-scrollbar overflow-y-auto px-3 pb-6">
+          {[null, ...sounds].map((s) => (
+            <li key={s ?? "none"}>
+              <button
+                onClick={() => { const d = { ...draft, sound: s }; setLocal(d); updateDraft({ sound: s }); setMusicOpen(false); }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm hover:bg-surface"
+              >
+                <span className="coral-gradient grid size-10 place-items-center rounded-lg text-white"><MusicIcon width={18} height={18} /></span>
+                <span className="flex-1">{s ?? "No music (original sound)"}</span>
+                {draft.sound === s && <CheckIcon width={18} height={18} className="text-coral" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+    </div>
+  );
+}
