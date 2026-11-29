@@ -74,7 +74,9 @@ export default function InboxPage() {
                   {n.body && <span className="text-muted"> {n.body}</span>}
                   <span className="text-xs text-muted"> · {n.ago}</span>
                 </p>
-                {clip ? (
+                {n.type === "clip_removed" && clip ? (
+                  <Link href={`/appeal/${clip.id}`} className="rounded-lg bg-coral px-3 py-1.5 text-xs font-semibold text-white">Appeal</Link>
+                ) : clip ? (
                   <Link href={`/clip/${clip.id}`} className="block h-14 w-11 shrink-0 rounded-md"
                     style={{ background: `linear-gradient(160deg, hsl(${clip.hue} 60% 45%), hsl(${(clip.hue + 50) % 360} 55% 18%))` }} aria-label="Open clip" />
                 ) : n.type === "follow" ? (

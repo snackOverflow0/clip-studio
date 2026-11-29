@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Sheet from "./Sheet";
 import { CheckIcon, FlagIcon, ShareIcon } from "./icons";
-import type { Clip } from "@/lib/mock";
+import { me, type Clip } from "@/lib/mock";
+import { fileReport, type Reason } from "@/lib/moderation";
 
 const REASONS = [
   { id: "spam", label: "Spam or misleading" },
@@ -77,7 +78,7 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
           />
           <button
             disabled={!reason}
-            onClick={() => setStep("done")}
+            onClick={() => { if (reason) fileReport(clip.id, me.id, reason as Reason, details.trim()); setStep("done"); }}
             className="coral-gradient mt-4 h-11 rounded-full text-sm font-semibold text-white disabled:opacity-40"
           >
             Submit report

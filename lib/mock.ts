@@ -82,6 +82,7 @@ export const comments: Comment[] = [
 ];
 
 export const notifications: Notification[] = [
+  { id: "n0", type: "clip_removed", actorId: "u1", body: "Flagged as spam: repeated links in the caption.", clipId: "c6", ago: "1m", unread: true },
   { id: "n1", type: "like", actorId: "u3", clipId: "c6", ago: "2m", unread: true },
   { id: "n2", type: "comment", actorId: "u2", body: "This is so cool, how did you make it?", clipId: "c6", ago: "15m", unread: true },
   { id: "n3", type: "follow", actorId: "u5", ago: "1h", unread: true },
