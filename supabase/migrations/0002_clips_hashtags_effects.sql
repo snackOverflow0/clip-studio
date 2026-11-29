@@ -54,11 +54,11 @@ drop trigger if exists clips_touch on public.clips;
 create trigger clips_touch before update on public.clips
   for each row execute function public.touch_updated_at();
 
--- Only moderators may change a clip's status (remove / restore).
+-- Only moderators may change a clip's status (remove / restore). Server-side requests are allowed.
 create or replace function public.guard_clip_status()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if new.status is distinct from old.status and not public.is_moderator() then
+  if new.status is distinct from old.status and auth.uid() is not null and not public.is_moderator() then
     raise exception 'Only moderators can change a clip''s status';
   end if;
   return new;

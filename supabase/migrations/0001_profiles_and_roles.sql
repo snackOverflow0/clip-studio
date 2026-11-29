@@ -54,9 +54,9 @@ declare
   base text;
   candidate text;
 begin
-  base := lower(regexp_replace(
-    coalesce(new.raw_user_meta_data ->> 'username', split_part(new.email, '@', 1), 'user'),
-    '[^a-z0-9_.]', '', 'g'));
+  base := regexp_replace(
+    lower(coalesce(new.raw_user_meta_data ->> 'username', split_part(new.email, '@', 1), 'user')),
+    '[^a-z0-9_.]', '', 'g');
   if char_length(base) < 3 then base := base || 'user'; end if;
   base := left(base, 18);
   candidate := base;
@@ -80,11 +80,12 @@ create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
 -- Users can't promote themselves: only admins may change role or suspension.
+-- Requests with no signed-in user (the SQL editor, server code using the service key) are allowed.
 create or replace function public.guard_profile_privileges()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if (new.role is distinct from old.role or new.is_suspended is distinct from old.is_suspended)
-     and not public.is_admin() then
+     and auth.uid() is not null and not public.is_admin() then
     raise exception 'Only administrators can change roles or suspensions';
   end if;
   return new;
