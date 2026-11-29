@@ -8,7 +8,7 @@ import { notifications } from "@/lib/mock";
 const unread = notifications.filter((n) => n.unread).length;
 
 // Bottom tab bar from the design: Home, Discover, coral "+", Inbox (with badge), Profile.
-// `overlay` makes it transparent-on-video for the feed.
+// `overlay` makes it transparent-on-video for the feed. Hidden on computers (they use the sidebar).
 export default function BottomNav({ overlay = false }: { overlay?: boolean }) {
   const path = usePathname();
   const item = (href: string, label: string, Icon: typeof HomeIcon, badge?: number) => {
@@ -33,7 +33,7 @@ export default function BottomNav({ overlay = false }: { overlay?: boolean }) {
 
   return (
     <nav
-      className={`flex items-start pb-[max(env(safe-area-inset-bottom),8px)] ${
+      className={`flex items-start pb-[max(env(safe-area-inset-bottom),8px)] lg:hidden ${
         overlay ? "bg-gradient-to-t from-black/70 to-transparent" : "border-t border-line bg-bg"
       }`}
       aria-label="Main"

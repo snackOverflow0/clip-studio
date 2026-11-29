@@ -1,24 +1,21 @@
-import type { ReactNode } from "react";
-import Link from "next/link";
-import { LogoMark } from "./icons";
+"use client";
 
-// Phone-width app column. On wide screens it sits centered with the brand panel beside it,
-// like the design boards; on phones it fills the screen.
+import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import DesktopSidebar from "./DesktopSidebar";
+
+// App shell. Phones: full screen with the bottom tab bar (rendered by each page).
+// Computers: left sidebar + content. The feed uses the full width; other pages get a centered column.
 export default function AppFrame({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const fullWidth = path === "/";
   return (
-    <div className="min-h-dvh bg-surface lg:flex lg:items-center lg:justify-center lg:gap-16 lg:px-8">
-      <aside className="hidden max-w-xs lg:block">
-        <Link href="/" className="flex items-center gap-3">
-          <LogoMark size={56} />
-          <span className="text-4xl font-bold tracking-tight">Clip Studio</span>
-        </Link>
-        <p className="mt-3 text-sm font-medium uppercase tracking-[0.18em] text-muted">Create. Edit. Share. Go Live.</p>
-        <p className="mt-6 text-sm leading-6 text-muted">
-          Record, edit and publish clips up to 30 seconds, add AR effects, and go live, all in one place.
-        </p>
-      </aside>
-      <div className="relative mx-auto flex h-dvh w-full max-w-[440px] flex-col overflow-hidden bg-bg lg:h-[min(880px,94dvh)] lg:rounded-[2.2rem] lg:border-[6px] lg:border-charcoal lg:shadow-2xl">
-        {children}
+    <div className="flex h-dvh overflow-hidden bg-bg">
+      <DesktopSidebar />
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className={`relative flex min-h-0 w-full flex-1 flex-col overflow-hidden ${fullWidth ? "" : "lg:mx-auto lg:max-w-5xl lg:border-x lg:border-line"}`}>
+          {children}
+        </div>
       </div>
     </div>
   );
