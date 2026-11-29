@@ -24,49 +24,60 @@ Every signed-in user is a viewer and a creator. `profiles.role` adds `moderator`
 4. **Smart extras:** optional location tags, AI caption and hashtag suggestions, and in-app, push and
    web notifications.
 
+## Status
+
+The web app's screens are built and deployed (https://clip-studio-nu.vercel.app) using **sample data**.
+Items marked done work in the UI today; anything that saves data (auth, uploads, likes, reports,
+moderation, analytics) switches to Supabase when the database is connected. Also built beyond the plan:
+the **Go Live** screen and the **Edit Video** tools from the design (text, stickers, effects, filters,
+music, undo/redo).
+
+Still to do: connect Supabase (auth, storage, queries), view tracking, comments with replies and the
+Following feed on real data, notifications (realtime, web push), and the Expo mobile app.
+
 ## Phases (each step is its own commit)
 
 ### Phase 0 — Foundation
 - [x] Build plan (this file)
 - [x] Database schema: tables, row-level security, storage buckets, triggers, seed AR effects
-- [ ] Design system and app shell (from the design inspiration)
+- [x] Design system and app shell (from the design inspiration)
 - [ ] Auth: sign up, sign in, sign out, profile setup
 
 ### Phase 1 — Watching
-- [ ] Vertical, swipeable feed with autoplay and preloading
-- [ ] Clip player: tap to pause, mute, progress, double-tap like
+- [x] Vertical, swipeable feed with autoplay and preloading
+- [x] Clip player: tap to pause, mute, progress, double-tap like
 - [ ] View tracking (watched seconds, completion) for analytics
-- [ ] Hashtag pages and search (clips, hashtags, people)
-- [ ] Profile pages: clips grid, followers, following
+- [x] Hashtag pages and search (clips, hashtags, people)
+- [x] Profile pages: clips grid, followers, following
 
 ### Phase 2 — Engaging
-- [ ] Likes, saves and a saved-clips page
+- [x] Likes, saves and a saved-clips page
 - [ ] Comments with replies
 - [ ] Follow and a Following feed
-- [ ] Share (native share sheet, copy link) with share counts
-- [ ] Report a clip
+- [x] Share (native share sheet, copy link) with share counts
+- [x] Report a clip
 
 ### Phase 3 — Creating
-- [ ] Record from the camera in the browser (up to 30 s) or upload a file
-- [ ] 2D AR effects on the web camera (face filters and overlays) with a no-AR fallback
-- [ ] Trim, caption and choose a thumbnail
-- [ ] Optional location tag
-- [ ] AI caption and hashtag suggestions
+- [x] Record from the camera in the browser (up to 30 s) or upload a file
+- [x] 2D AR effects on the web camera (face filters and overlays) with a no-AR fallback
+- [x] Trim, caption and choose a thumbnail
+- [x] Optional location tag
+- [x] AI caption and hashtag suggestions
 - [ ] Publish to Storage and the feed
 
 ### Phase 4 — Creator analytics
-- [ ] Dashboard with at least four charts: views over time, watch-through rate, engagement
+- [x] Dashboard with at least four charts: views over time, watch-through rate, engagement
       breakdown, top clips, and when the audience watches
 
 ### Phase 5 — Moderation
-- [ ] Moderator queue with report details
-- [ ] Remove, restore and dismiss, each saved to an audit log
-- [ ] Creator appeals and appeal decisions
-- [ ] Full history per clip (reports → decisions → appeals)
+- [x] Moderator queue with report details
+- [x] Remove, restore and dismiss, each saved to an audit log
+- [x] Creator appeals and appeal decisions
+- [x] Full history per clip (reports → decisions → appeals)
 
 ### Phase 6 — Administration
-- [ ] Accounts and roles
-- [ ] AR effect catalog (add, edit, enable, disable)
+- [x] Accounts and roles
+- [x] AR effect catalog (add, edit, enable, disable)
 
 ### Phase 7 — Notifications
 - [ ] In-app notifications in real time
