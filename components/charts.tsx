@@ -47,9 +47,10 @@ export function BarChart({ data, labels, highlight, suffix = "", height = 150 }:
       {data.map((v, i) => {
         const h = (v / max) * (H - pad.t - pad.b);
         const on = highlight === undefined || highlight === i;
+        const barW = Math.min(bw * 0.7, 34);
         return (
           <g key={i}>
-            <rect x={pad.l + i * bw + bw * 0.15} y={H - pad.b - h} width={bw * 0.7} height={Math.max(h, 1.5)} rx="3" fill={on ? "#ff5b64" : "#ff8b91"} opacity={on ? 1 : 0.45} />
+            <rect x={pad.l + i * bw + (bw - barW) / 2} y={H - pad.b - h} width={barW} height={Math.max(h, 1.5)} rx="3" fill={on ? "#ff5b64" : "#ff8b91"} opacity={on ? 1 : 0.45} />
             {data.length <= 8 && <text x={pad.l + i * bw + bw / 2} y={H - pad.b - h - 4} fontSize="9" textAnchor="middle" fill="currentColor" opacity="0.7">{compact(v)}{suffix}</text>}
             {(data.length <= 8 || i % 4 === 0) && <text x={pad.l + i * bw + bw / 2} y={H - 7} fontSize="9" textAnchor="middle" fill="currentColor" opacity="0.5">{labels[i]}</text>}
           </g>
