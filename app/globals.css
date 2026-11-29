@@ -1,26 +1,105 @@
 @import "tailwindcss";
 
+/* Dark mode follows <html data-theme="dark">, set by components/ThemeScript and the theme toggle. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Clip Studio palette (from the design inspiration) */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --coral: #ff5b64;        /* Coral Red: primary actions, active states */
+  --coral-soft: #ff8b91;   /* Soft Coral: highlights, gradients */
+  --charcoal: #17191f;     /* Charcoal Black */
+  --dark-gray: #292d35;    /* Dark Gray */
+  --light-gray: #c7cbd1;   /* Light Gray */
+
+  /* Light theme */
+  --bg: #ffffff;
+  --surface: #f4f5f7;
+  --surface-2: #eceef1;
+  --fg: #17191f;
+  --muted: #6b7079;
+  --line: rgba(23, 25, 31, 0.08);
+}
+
+[data-theme="dark"] {
+  --bg: #17191f;
+  --surface: #20232a;
+  --surface-2: #292d35;
+  --fg: #ffffff;
+  --muted: #9aa0aa;
+  --line: rgba(255, 255, 255, 0.08);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-charcoal: var(--charcoal);
+  --color-dark-gray: var(--dark-gray);
+  --color-light-gray: var(--light-gray);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html, body { height: 100%; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hide scrollbars on the swipe feed and horizontal rails. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Coral gradient used for the logo, primary buttons and the LIVE badge. */
+.coral-gradient { background: linear-gradient(135deg, #ff8b91 0%, #ff5b64 55%, #ff3d6e 100%); }
+
+/* Heart burst on double-tap */
+@keyframes heart-pop {
+  0% { transform: translate(-50%, -50%) scale(0.2) rotate(-12deg); opacity: 0; }
+  15% { transform: translate(-50%, -50%) scale(1.25) rotate(-12deg); opacity: 1; }
+  30% { transform: translate(-50%, -50%) scale(1) rotate(-12deg); }
+  100% { transform: translate(-50%, -160%) scale(0.9) rotate(-12deg); opacity: 0; }
+}
+.heart-pop { animation: heart-pop 0.9s ease-out forwards; }
+
+/* Like button bounce */
+@keyframes like-bounce { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
+.like-bounce { animation: like-bounce 0.35s ease-out; }
+
+/* Spinning music disc */
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin-slow 5s linear infinite; }
+
+/* Scrolling sound name */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee { animation: marquee 9s linear infinite; }
+
+/* Floating hearts on the live screen */
+@keyframes float-up {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translateY(-260px) translateX(var(--drift, 0px)) scale(1.1); opacity: 0; }
+}
+.float-up { animation: float-up 2.6s ease-out forwards; }
+
+/* Bottom sheet slide-up */
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.sheet-up { animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fade-in 0.2s ease-out; }
+
+/* Pulsing record ring */
+@keyframes rec-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 91, 100, 0.55); } 50% { box-shadow: 0 0 0 10px rgba(255, 91, 100, 0); } }
+.rec-pulse { animation: rec-pulse 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .heart-pop, .like-bounce, .spin-slow, .marquee, .float-up, .sheet-up, .rec-pulse { animation: none; }
 }
