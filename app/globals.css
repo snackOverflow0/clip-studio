@@ -103,3 +103,16 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .heart-pop, .like-bounce, .spin-slow, .marquee, .float-up, .sheet-up, .rec-pulse { animation: none; }
 }
+
+/* Form inputs */
+.input {
+  width: 100%;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: var(--surface);
+  padding: 0 0.875rem;
+  font-size: 0.875rem;
+  outline: none;
+  border: 1px solid transparent;
+}
+.input:focus { border-color: var(--coral); }
