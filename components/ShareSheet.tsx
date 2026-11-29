@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import Sheet from "./Sheet";
+import { CheckIcon, FlagIcon, ShareIcon } from "./icons";
+import type { Clip } from "@/lib/mock";
+
+const REASONS = [
+  { id: "spam", label: "Spam or misleading" },
+  { id: "harassment", label: "Harassment or bullying" },
+  { id: "hate", label: "Hate speech" },
+  { id: "violence", label: "Violence or dangerous acts" },
+  { id: "nudity", label: "Nudity or sexual content" },
+  { id: "misinformation", label: "False information" },
+  { id: "copyright", label: "Intellectual property" },
+  { id: "other", label: "Something else" },
+];
+
+// Share options plus "Report", which walks through choosing a reason.
+export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClose: () => void }) {
+  const [step, setStep] = useState<"share" | "report" | "done">("share");
+  const [reason, setReason] = useState<string | null>(null);
+  const [details, setDetails] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  if (!clip) return null;
+  const url = typeof window !== "undefined" ? `${window.location.origin}/clip/${clip.id}` : `/clip/${clip.id}`;
+  const close = () => { setStep("share"); setReason(null); setDetails(""); setCopied(false); onClose(); };
+
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); setCopied(true); } catch { setCopied(false); }
+  };
+  const nativeShare = async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: "Clip Studio", text: clip.caption, url }); } catch { /* cancelled */ }
+    } else {
+      copy();
+    }
+  };
+
+  return (
+    <Sheet open onClose={close} title={step === "share" ? "Share to" : step === "report" ? "Report clip" : "Thanks for letting us know"} height="80%">
+      {step === "share" && (
+        <div className="px-5 pb-[max(env(safe-area-inset-bottom),20px)]">
+          <div className="grid grid-cols-4 gap-3">
+            <ShareTile label={copied ? "Copied" : "Copy link"} onClick={copy} color="bg-dark-gray">{copied ? <CheckIcon /> : <span className="text-lg">🔗</span>}</ShareTile>
+            <ShareTile label="Share" onClick={nativeShare} color="coral-gradient"><ShareIcon filled strokeWidth={0} /></ShareTile>
+            <ShareTile label="Messenger" onClick={nativeShare} color="bg-[#0a7cff]"><span className="text-lg">💬</span></ShareTile>
+            <ShareTile label="Facebook" onClick={nativeShare} color="bg-[#1877f2]"><span className="text-lg font-bold">f</span></ShareTile>
+          </div>
+          <button
+            onClick={() => setStep("report")}
+            className="mt-6 flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left text-sm font-medium"
+          >
+            <FlagIcon width={18} height={18} className="text-coral" /> Report this clip
+          </button>
+        </div>
+      )}
+
+      {step === "report" && (
+        <div className="flex flex-col overflow-y-auto px-5 pb-[max(env(safe-area-inset-bottom),20px)]">
+          <p className="text-sm text-muted">Why are you reporting this clip? Reports are anonymous to the creator.</p>
+          <div className="mt-3 space-y-1">
+            {REASONS.map((r) => (
+              <label key={r.id} className={`flex cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-sm ${reason === r.id ? "bg-coral/10 text-coral" : "hover:bg-surface"}`}>
+                {r.label}
+                <input type="radio" name="reason" value={r.id} checked={reason === r.id} onChange={() => setReason(r.id)} className="accent-[#ff5b64]" />
+              </label>
+            ))}
+          </div>
+          <textarea
+            value={details}
+            onChange={(e) => setDetails(e.target.value)}
+            placeholder="Add details (optional)"
+            maxLength={500}
+            className="mt-3 h-20 resize-none rounded-xl bg-surface p-3 text-sm outline-none placeholder:text-muted"
+          />
+          <button
+            disabled={!reason}
+            onClick={() => setStep("done")}
+            className="coral-gradient mt-4 h-11 rounded-full text-sm font-semibold text-white disabled:opacity-40"
+          >
+            Submit report
+          </button>
+        </div>
+      )}
+
+      {step === "done" && (
+        <div className="px-5 pb-8 text-center">
+          <span className="mx-auto grid size-14 place-items-center rounded-full bg-coral/10 text-coral"><CheckIcon width={28} height={28} /></span>
+          <p className="mt-3 text-sm text-muted">A moderator will review this clip. You'll get a notification when there's a decision.</p>
+          <button onClick={close} className="mt-5 h-11 w-full rounded-full bg-surface text-sm font-semibold">Done</button>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+function ShareTile({ children, label, onClick, color }: { children: React.ReactNode; label: string; onClick: () => void; color: string }) {
+  return (
+    <button onClick={onClick} className="flex flex-col items-center gap-1.5 text-xs">
+      <span className={`grid size-14 place-items-center rounded-full text-white ${color}`}>{children}</span>
+      {label}
+    </button>
+  );
+}
