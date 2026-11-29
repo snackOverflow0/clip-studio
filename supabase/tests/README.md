@@ -1,0 +1,13 @@
+# Database tests
+
+Runs every migration on a throwaway Postgres 16 and plays through a full scenario
+(sign-up, publishing, the 30-second limit, engagement, reporting, removal, appeal, analytics).
+
+```bash
+createdb clip_test
+psql -d clip_test -f supabase/tests/supabase_stubs.sql
+for f in supabase/migrations/*.sql; do psql -d clip_test -v ON_ERROR_STOP=1 -f "$f"; done
+psql -d clip_test -f supabase/tests/scenario.sql
+```
+
+Lines marked `-- expect error` should print an error: those are the security rules working.
