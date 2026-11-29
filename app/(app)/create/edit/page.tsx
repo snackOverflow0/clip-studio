@@ -153,7 +153,7 @@ export default function EditPage() {
       </header>
 
       {/* Preview */}
-      <div className={`relative mx-4 overflow-hidden rounded-2xl bg-black ${big ? "flex-1" : "aspect-[9/12]"}`}>
+      <div className={`relative mx-4 shrink-0 overflow-hidden rounded-2xl bg-black ${big ? "flex-1" : "h-[42%] min-h-56"}`}>
         <div
           ref={stage}
           className="absolute inset-0"
@@ -240,7 +240,7 @@ export default function EditPage() {
         </div>
 
         {tool === "trim" && (
-          <p className="mt-3 rounded-xl bg-surface p-3 text-xs text-muted">Drag the white handles on the filmstrip. Clips can be up to {MAX_SECONDS} seconds; tap the strip to jump.</p>
+          <p className="mt-3 rounded-xl bg-surface p-3 text-xs text-muted">Drag the coral handles on the filmstrip. Clips can be up to {MAX_SECONDS} seconds; tap the strip to jump.</p>
         )}
         {tool === "text" && (
           <div className="mt-3 rounded-xl bg-surface p-3">
