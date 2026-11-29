@@ -28,7 +28,7 @@ export default function DiscoverPage() {
 
   return (
     <>
-      <div className="px-4 pb-2 pt-[max(env(safe-area-inset-top),14px)]">
+      <div className="px-4 pb-2 pt-[max(env(safe-area-inset-top),14px)] lg:px-8 lg:pt-6">
         <label className="flex h-11 items-center gap-2 rounded-full bg-surface px-4">
           <SearchIcon width={18} height={18} className="text-muted" />
           <input
@@ -52,7 +52,7 @@ export default function DiscoverPage() {
         )}
       </div>
 
-      <main className="no-scrollbar flex-1 overflow-y-auto px-4 pb-6">
+      <main className="no-scrollbar flex-1 overflow-y-auto px-4 pb-6 lg:px-8">
         {!results ? (
           <>
             <h2 className="mt-2 text-[15px] font-semibold">Trending hashtags</h2>
@@ -65,7 +65,7 @@ export default function DiscoverPage() {
               ))}
             </div>
             <h2 className="mt-6 text-[15px] font-semibold">Trending clips</h2>
-            <div className="mt-2 grid grid-cols-3 gap-1.5">
+            <div className="mt-2 grid grid-cols-3 gap-1.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-3">
               {[...clips].sort((a, b) => b.views - a.views).map((c) => <ClipTile key={c.id} clip={c} />)}
             </div>
           </>
@@ -108,7 +108,7 @@ export default function DiscoverPage() {
             {(scope === "top" || scope === "clips") && results.clips.length > 0 && (
               <section>
                 {scope === "top" && <h2 className="mb-2 text-[15px] font-semibold">Clips</h2>}
-                <div className="grid grid-cols-3 gap-1.5">{results.clips.map((c) => <ClipTile key={c.id} clip={c} />)}</div>
+                <div className="grid grid-cols-3 gap-1.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-3">{results.clips.map((c) => <ClipTile key={c.id} clip={c} />)}</div>
               </section>
             )}
             {results.people.length + results.tags.length + results.clips.length === 0 && (

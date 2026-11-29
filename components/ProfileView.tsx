@@ -79,7 +79,7 @@ export default function ProfileView({ user, isMe = false }: { user: Creator; isM
       </nav>
 
       {list.length ? (
-        <div className="grid grid-cols-3 gap-0.5 pt-0.5">{list.map((c) => <ClipTile key={c.id} clip={c} />)}</div>
+        <div className="grid grid-cols-3 gap-0.5 pt-0.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-2 lg:px-6 lg:pt-4">{list.map((c) => <ClipTile key={c.id} clip={c} />)}</div>
       ) : (
         <div className="px-8 py-14 text-center">
           <p className="font-semibold">{isMe ? "Share your first clip" : "No clips yet"}</p>

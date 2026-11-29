@@ -26,7 +26,7 @@ export default function TagView() {
           </div>
         </div>
         {list.length ? (
-          <div className="grid grid-cols-3 gap-1.5">{list.map((c) => <ClipTile key={c.id} clip={c} />)}</div>
+          <div className="grid grid-cols-3 gap-1.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-3">{list.map((c) => <ClipTile key={c.id} clip={c} />)}</div>
         ) : (
           <p className="py-12 text-center text-sm text-muted">No clips with #{t} yet. Be the first to post one.</p>
         )}

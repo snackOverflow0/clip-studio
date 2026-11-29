@@ -91,7 +91,7 @@ export default function LivePage() {
 
   if (ended) {
     return (
-      <main className="grid flex-1 place-items-center bg-charcoal p-8 text-center text-white">
+      <main className="grid flex-1 place-items-center bg-charcoal p-8 text-center text-white lg:my-6 lg:rounded-3xl">
         <div>
           <p className="text-sm uppercase tracking-widest text-white/60">Live ended</p>
           <p className="mt-2 text-4xl font-bold tabular-nums">{mm}:{ss}</p>
@@ -107,7 +107,7 @@ export default function LivePage() {
   }
 
   return (
-    <div className="relative flex-1 overflow-hidden bg-black text-white">
+    <div className="relative flex-1 overflow-hidden bg-black text-white lg:my-6 lg:h-[calc(100dvh-3rem)] lg:w-auto lg:flex-none lg:self-center lg:aspect-[9/16] lg:rounded-3xl lg:shadow-2xl">
       <video ref={video} playsInline muted className={`absolute inset-0 h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`} />
       {camOk === false && (
         <div className="absolute inset-0" style={{ background: "linear-gradient(160deg,#ff8b91,#7c3aed 55%,#17191f)" }} />

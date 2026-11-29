@@ -139,7 +139,7 @@ export default function PublishPage() {
   return (
     <>
       <PageHeader title="Post" back />
-      <main className="no-scrollbar flex-1 overflow-y-auto px-4 pb-28 pt-4">
+      <main className="no-scrollbar flex-1 overflow-y-auto px-4 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-2xl lg:pt-8">
         <div className="flex gap-3">
           <div className="relative aspect-[9/16] w-28 shrink-0 overflow-hidden rounded-xl bg-surface-2">
             {frames[thumb] && <img src={frames[thumb]} alt="Selected thumbnail" className="h-full w-full object-cover" />}
@@ -215,7 +215,7 @@ export default function PublishPage() {
         </div>
       </main>
 
-      <div className="absolute inset-x-0 bottom-0 border-t border-line bg-bg px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3">
+      <div className="absolute inset-x-0 bottom-0 border-t border-line bg-bg px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 lg:px-[max(1rem,calc((100%-42rem)/2))]">
         {posting > 0 ? (
           <div>
             <div className="h-2 overflow-hidden rounded-full bg-surface"><div className="coral-gradient h-full transition-all" style={{ width: `${posting}%` }} /></div>

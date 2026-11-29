@@ -42,7 +42,7 @@ export default function ModerationPage() {
         ))}
       </div>
 
-      <main className="no-scrollbar flex-1 space-y-3 overflow-y-auto px-4 pb-6">
+      <main className="no-scrollbar flex-1 space-y-3 overflow-y-auto lg:mx-auto lg:w-full lg:max-w-3xl px-4 pb-6">
         {tab === "queue" && (queue.length === 0 ? (
           <Empty text="The queue is clear. New reports show up here." />
         ) : queue.map((reports) => {

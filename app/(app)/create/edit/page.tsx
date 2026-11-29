@@ -152,8 +152,10 @@ export default function EditPage() {
         <button onClick={exportClip} disabled={length > MAX_SECONDS + 0.05} className="coral-gradient rounded-lg px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-40">Export</button>
       </header>
 
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row lg:items-start lg:gap-8 lg:px-8 lg:py-4">
+      <div className="max-lg:contents lg:flex lg:w-[min(400px,38vw)] lg:shrink-0 lg:flex-col">
       {/* Preview */}
-      <div className={`relative mx-4 shrink-0 overflow-hidden rounded-2xl bg-black ${big ? "flex-1" : "h-[42%] min-h-56"}`}>
+      <div className={`relative mx-4 shrink-0 overflow-hidden rounded-2xl bg-black lg:mx-0 lg:aspect-[9/16] lg:h-auto lg:max-h-[calc(100dvh-11rem)] lg:min-h-0 lg:w-full ${big ? "flex-1 lg:flex-none" : "h-[42%] min-h-56"}`}>
         <div
           ref={stage}
           className="absolute inset-0"
@@ -207,7 +209,7 @@ export default function EditPage() {
       </div>
 
       {/* Transport */}
-      <div className="flex items-center gap-3 px-5 py-3">
+      <div className="flex items-center gap-3 px-5 py-3 lg:px-1">
         <button onClick={togglePlay} aria-label={playing ? "Pause" : "Play"}>{playing ? <PauseIcon width={20} height={20} /> : <PlayIcon width={20} height={20} />}</button>
         <span className="text-xs tabular-nums text-muted">{clock(Math.max(0, time - draft.trimStart))} / {clock(length)}</span>
         <div className="ml-auto flex items-center gap-4 text-muted">
@@ -217,7 +219,10 @@ export default function EditPage() {
         </div>
       </div>
 
-      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-[max(env(safe-area-inset-bottom),16px)]">
+      </div>
+
+      <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-[max(env(safe-area-inset-bottom),16px)] lg:max-h-[calc(100dvh-7rem)] lg:px-0">
+        <h2 className="mb-3 hidden text-sm font-semibold lg:block">Timeline</h2>
         <div className="flex items-center gap-2">
           <div className="flex-1">
             <Timeline url={draft.url} duration={draft.duration} start={draft.trimStart} end={draft.trimEnd} current={time} onChange={setTrim}
@@ -286,6 +291,8 @@ export default function EditPage() {
           <MusicIcon width={18} height={18} /> {draft.sound ?? "Add Music"}
           <ChevronRightIcon width={18} height={18} className="ml-auto text-muted" />
         </button>
+      </div>
+
       </div>
 
       <Sheet open={musicOpen} onClose={() => setMusicOpen(false)} title="Add music">

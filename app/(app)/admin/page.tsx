@@ -47,7 +47,7 @@ export default function AdminPage() {
         ))}
       </div>
 
-      <main className="no-scrollbar flex-1 overflow-y-auto px-4 pb-6">
+      <main className="no-scrollbar flex-1 overflow-y-auto lg:mx-auto lg:w-full lg:max-w-3xl px-4 pb-6">
         {tab === "accounts" && (
           <>
             <label className="flex h-10 items-center gap-2 rounded-full bg-surface px-4">
