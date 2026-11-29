@@ -83,7 +83,8 @@ export default function ClipCard({ clip, active, muted, onToggleMute, onOpenComm
   const count = (n: number, on: boolean) => compact(n + (on ? 1 : 0));
 
   return (
-    <article className="relative h-full w-full overflow-hidden bg-black" aria-label={`Clip by @${creator.username}`}>
+    <article className="relative flex h-full w-full justify-center bg-black lg:items-end lg:gap-5 lg:bg-transparent lg:px-4 lg:pb-6 lg:pt-16" aria-label={`Clip by @${creator.username}`}>
+      <div className="relative h-full w-full overflow-hidden lg:aspect-[9/16] lg:w-auto lg:max-w-full lg:rounded-2xl lg:shadow-2xl">
       <div
         className="absolute inset-0"
         style={{ background: `linear-gradient(160deg, hsl(${clip.hue} 60% 30%), hsl(${(clip.hue + 50) % 360} 55% 12%))` }}
@@ -126,13 +127,22 @@ export default function ClipCard({ clip, active, muted, onToggleMute, onOpenComm
       <button
         onClick={onToggleMute}
         aria-label={muted ? "Unmute" : "Mute"}
-        className="absolute left-3 top-24 z-20 grid size-9 place-items-center rounded-full bg-black/30 text-white backdrop-blur-sm"
+        className="absolute left-3 top-24 z-20 grid size-9 place-items-center rounded-full bg-black/30 text-white backdrop-blur-sm lg:top-3"
       >
         {muted ? <MuteIcon width={18} height={18} /> : <VolumeIcon width={18} height={18} />}
       </button>
 
-      {/* Right action rail */}
-      <div className="absolute bottom-28 right-2.5 z-20 flex flex-col items-center gap-4 text-white">
+      {/* Creator, caption and sound */}
+      <CaptionBlock clip={clip} />
+
+      {/* Progress */}
+      <div className="absolute inset-x-0 bottom-[68px] z-20 h-[3px] bg-white/20 lg:bottom-0">
+        <div className="h-full bg-white" style={{ width: `${progress * 100}%` }} />
+      </div>
+      </div>
+
+      {/* Right action rail: over the video on phones, beside it on computers */}
+      <div className="absolute bottom-28 right-2.5 z-20 flex flex-col items-center gap-4 text-white lg:static lg:mb-1 lg:gap-3 lg:text-fg">
         <div className="relative mb-2">
           <Link href={`/u/${creator.username}`} aria-label={`@${creator.username}`}>
             <Avatar user={creator} size={46} ring />
@@ -148,24 +158,41 @@ export default function ClipCard({ clip, active, muted, onToggleMute, onOpenComm
           )}
         </div>
         <RailButton label="Like" active={liked} onClick={() => like()} count={count(clip.likes, liked)} bounceKey={bounce}>
-          <HeartIcon filled width={32} height={32} strokeWidth={0} className={liked ? "text-coral" : "text-white"} />
+          <HeartIcon filled width={32} height={32} strokeWidth={0} className={liked ? "text-coral" : "text-white lg:text-fg"} />
         </RailButton>
         <RailButton label="Comments" onClick={() => onOpenComments(clip)} count={compact(clip.comments)}>
           <CommentIcon filled width={30} height={30} strokeWidth={0} />
         </RailButton>
         <RailButton label="Save" active={saved} onClick={() => setSaved((s) => !s)} count={count(clip.saves, saved)}>
-          <BookmarkIcon filled width={28} height={28} strokeWidth={0} className={saved ? "text-amber-400" : "text-white"} />
+          <BookmarkIcon filled width={28} height={28} strokeWidth={0} className={saved ? "text-amber-400" : "text-white lg:text-fg"} />
         </RailButton>
         <RailButton label="Share" onClick={() => onOpenShare(clip)} count={compact(clip.shares)}>
           <ShareIcon filled width={30} height={30} strokeWidth={0} />
         </RailButton>
-        <span className="spin-slow mt-1 grid size-11 place-items-center rounded-full border-[6px] border-zinc-800 bg-zinc-900">
+        <span className="spin-slow mt-1 grid size-11 place-items-center rounded-full border-[6px] border-zinc-800 bg-zinc-900 lg:hidden">
           <Avatar user={creator} size={22} />
         </span>
       </div>
 
-      {/* Creator, caption and sound */}
-      <div className="absolute bottom-20 left-3 right-20 z-20 text-white">
+    </article>
+  );
+}
+
+function RailButton({
+  children, label, count, onClick, active, bounceKey,
+}: { children: React.ReactNode; label: string; count: string; onClick: () => void; active?: boolean; bounceKey?: number }) {
+  return (
+    <button onClick={onClick} aria-label={label} aria-pressed={active} className="flex flex-col items-center gap-0.5 drop-shadow-md">
+      <span key={bounceKey} className={`lg:grid lg:size-12 lg:place-items-center lg:rounded-full lg:bg-surface lg:drop-shadow-none ${bounceKey ? "like-bounce" : ""}`}>{children}</span>
+      <span className="text-xs font-semibold">{count}</span>
+    </button>
+  );
+}
+
+function CaptionBlock({ clip }: { clip: Clip }) {
+  const creator = creatorById(clip.creatorId);
+  return (
+      <div className="absolute bottom-20 left-3 right-20 z-20 text-white lg:bottom-5 lg:right-4">
         <Link href={`/u/${creator.username}`} className="inline-flex items-center gap-1.5 text-[15px] font-semibold">
           @{creator.username} {creator.verified && <VerifiedIcon />}
         </Link>
@@ -195,22 +222,5 @@ export default function ClipCard({ clip, active, muted, onToggleMute, onOpenComm
           </div>
         </div>
       </div>
-
-      {/* Progress */}
-      <div className="absolute inset-x-0 bottom-[68px] z-20 h-[3px] bg-white/20">
-        <div className="h-full bg-white" style={{ width: `${progress * 100}%` }} />
-      </div>
-    </article>
-  );
-}
-
-function RailButton({
-  children, label, count, onClick, active, bounceKey,
-}: { children: React.ReactNode; label: string; count: string; onClick: () => void; active?: boolean; bounceKey?: number }) {
-  return (
-    <button onClick={onClick} aria-label={label} aria-pressed={active} className="flex flex-col items-center gap-0.5 drop-shadow-md">
-      <span key={bounceKey} className={bounceKey ? "like-bounce" : ""}>{children}</span>
-      <span className="text-xs font-semibold">{count}</span>
-    </button>
   );
 }
