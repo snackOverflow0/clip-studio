@@ -96,7 +96,7 @@ export default function CreatePage() {
     setDraft({
       url, mimeType: blob.type || "video/webm", duration,
       trimStart: 0, trimEnd: Math.min(duration, MAX_SECONDS),
-      effect: effectRef.current.slug, filter: "none", texts: [], stickers: [], sound: null, source,
+      effect: effectRef.current.slug, filter: "none", overlay: "none", texts: [], stickers: [], sound: null, source,
     });
     router.push("/create/edit");
   }, [router]);
