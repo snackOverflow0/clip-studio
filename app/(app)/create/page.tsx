@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MusicIcon, RotateIcon, SparklesIcon, UploadIcon, XIcon, RadioIcon } from "@/components/icons";
 import { EFFECTS, drawFrame, type Effect } from "@/lib/effects";
 import { MAX_SECONDS, readDuration, setDraft } from "@/lib/draft";
+import { detectFace, loadFaceDetector, smoothBox } from "@/lib/faceTracker";
+import type { FaceBox } from "@/lib/effects";
 
 type CamState = "starting" | "ready" | "denied" | "unsupported";
 
@@ -26,6 +28,9 @@ export default function CreatePage() {
   const recordedSecs = useRef(0);
   const effectRef = useRef<Effect>(EFFECTS[0]);
   const fileInput = useRef<HTMLInputElement>(null);
+  const detector = useRef<Awaited<ReturnType<typeof loadFaceDetector>>>(null);
+  const face = useRef<FaceBox | null>(null);
+  const frameNo = useRef(0);
 
   const [cam, setCam] = useState<CamState>("starting");
   const [facing, setFacing] = useState<"user" | "environment">("user");
@@ -36,8 +41,23 @@ export default function CreatePage() {
   const [timer, setTimer] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [ar, setAr] = useState<"off" | "loading" | "tracking" | "fallback">("off");
 
   effectRef.current = effect;
+
+  // Load face tracking the first time a face effect is chosen; fall back if it can't run here.
+  useEffect(() => {
+    if (effect.kind !== "face_filter") { setAr("off"); return; }
+    if (detector.current) { setAr("tracking"); return; }
+    let cancelled = false;
+    setAr("loading");
+    loadFaceDetector().then((d) => {
+      if (cancelled) return;
+      detector.current = d;
+      setAr(d ? "tracking" : "fallback");
+    });
+    return () => { cancelled = true; };
+  }, [effect]);
 
   // Start (or restart) the camera.
   useEffect(() => {
@@ -76,7 +96,13 @@ export default function CreatePage() {
       const c = canvas.current;
       const v = video.current;
       const ctx = c?.getContext("2d");
-      if (c && v && ctx && v.readyState >= 2) drawFrame(ctx, v, effectRef.current, { mirror: facing === "user", t });
+      if (c && v && ctx && v.readyState >= 2) {
+        // Track the face every other frame while a face effect is active.
+        if (effectRef.current.kind === "face_filter" && detector.current && frameNo.current++ % 2 === 0) {
+          face.current = smoothBox(face.current, detectFace(detector.current, v, c.width, c.height, performance.now()));
+        }
+        drawFrame(ctx, v, effectRef.current, { mirror: facing === "user", t, face: detector.current ? face.current : null });
+      }
       if (recording) {
         const secs = (performance.now() - startedAt.current) / 1000;
         setElapsed(secs);
@@ -203,6 +229,12 @@ export default function CreatePage() {
       {recording && (
         <div className="absolute left-1/2 top-[max(env(safe-area-inset-top),14px)] -translate-x-1/2 rounded-full bg-coral px-3 py-1 text-xs font-bold tabular-nums">
           ● {elapsed.toFixed(1)}s / {MAX_SECONDS}s
+        </div>
+      )}
+
+      {ar !== "off" && !recording && (
+        <div className="absolute left-1/2 top-16 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[11px] font-semibold backdrop-blur">
+          {ar === "loading" ? "Loading AR face tracking…" : ar === "tracking" ? (face.current ? "✓ AR tracking your face" : "Looking for a face…") : "AR not supported here: using fallback"}
         </div>
       )}
 
