@@ -1,0 +1,25 @@
+/** 248700 -> "248.7K", 1200000 -> "1.2M" (like the counts in the design). */
+export function compact(n: number): string {
+  if (n < 1000) return String(n);
+  if (n < 1_000_000) return `${trim(n / 1000)}K`;
+  if (n < 1_000_000_000) return `${trim(n / 1_000_000)}M`;
+  return `${trim(n / 1_000_000_000)}B`;
+}
+
+function trim(x: number) {
+  return (x >= 100 ? Math.round(x) : Math.round(x * 10) / 10).toString();
+}
+
+/** 9.4 -> "00:09" */
+export function clock(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Splits a caption into plain text and #hashtags / @mentions so they can be styled and linked. */
+export function captionParts(caption: string): { text: string; kind: "text" | "tag" | "mention" }[] {
+  return caption
+    .split(/([#@][A-Za-z0-9_.]+)/g)
+    .filter(Boolean)
+    .map((text) => ({ text, kind: text.startsWith("#") ? "tag" : text.startsWith("@") ? "mention" : "text" }));
+}
