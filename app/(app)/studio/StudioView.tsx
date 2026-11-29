@@ -22,7 +22,8 @@ function seeded(n: number) {
 export default function StudioView() {
   const [range, setRange] = useState<Range>(7);
   const mine = clips.filter((c) => c.creatorId === me.id);
-  const sample = mine.length ? mine : clips.slice(0, 3);
+  // Until real data exists, show a fuller sample when the account has only a clip or two.
+  const sample = mine.length >= 3 ? mine : [...mine, ...clips.filter((c) => c.creatorId !== me.id)].slice(0, 5);
 
   const daily = useMemo(() => {
     const days = Array.from({ length: range }, (_, i) => {
