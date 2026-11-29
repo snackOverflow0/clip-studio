@@ -51,8 +51,7 @@ export interface Notification {
   unread?: boolean;
 }
 
-// Short public sample videos (each under 30 seconds) from Google's demo bucket.
-const SAMPLE = "https://storage.googleapis.com/gtv-videos-bucket/sample";
+// Short portrait sample videos (10 seconds each) bundled in public/samples.
 
 export const creators: Creator[] = [
   { id: "u1", username: "clipstudio", displayName: "Clip Studio", verified: true, bio: "Create. Edit. Share. Go Live. ✨", followers: 1_200_000, following: 12, likes: 8_400_000, hue: 356 },
@@ -66,12 +65,12 @@ export const creators: Creator[] = [
 export const me = creators[5];
 
 export const clips: Clip[] = [
-  { id: "c1", creatorId: "u1", videoUrl: `${SAMPLE}/ForBiggerBlazes.mp4`, caption: "Create. Edit. Share. ✨ #ClipStudio #GoodVibes #fyp", sound: "original sound - ClipStudio", durationSeconds: 15, likes: 248_700, comments: 4_321, saves: 67_200, shares: 12_900, views: 2_400_000, createdAt: "2026-11-28", hue: 340 },
-  { id: "c2", creatorId: "u5", videoUrl: `${SAMPLE}/ForBiggerEscapes.mp4`, caption: "Sunset session in San Juan 🌅 #LaUnion #surf #weekend", sound: "Golden Hour - Lofi Beats", durationSeconds: 15, likes: 18_400, comments: 312, saves: 2_100, shares: 880, views: 140_200, location: "San Juan, La Union", createdAt: "2026-11-27", hue: 20 },
-  { id: "c3", creatorId: "u3", videoUrl: `${SAMPLE}/ForBiggerFun.mp4`, caption: "New dance challenge, try it! 💃 #dance #challenge #fyp", sound: "Dance Floor - Minji Remix", durationSeconds: 15, likes: 96_300, comments: 2_840, saves: 11_400, shares: 6_200, views: 980_000, effect: "Sparkles", createdAt: "2026-11-27", hue: 270 },
-  { id: "c4", creatorId: "u4", videoUrl: `${SAMPLE}/ForBiggerJoyrides.mp4`, caption: "Best street food in Binondo 🥟 #manila #foodtrip", sound: "original sound - clea.mnl", durationSeconds: 15, likes: 42_100, comments: 1_032, saves: 9_800, shares: 2_400, views: 410_000, location: "Binondo, Manila", createdAt: "2026-11-26", hue: 40 },
-  { id: "c5", creatorId: "u2", videoUrl: `${SAMPLE}/ForBiggerMeltdowns.mp4`, caption: "Clutch moment 🔥 #gaming #clutch #fyp", sound: "Epic Moments - Kaye", durationSeconds: 15, likes: 31_800, comments: 640, saves: 3_300, shares: 1_100, views: 300_400, effect: "Retro VHS", createdAt: "2026-11-25", hue: 300 },
-  { id: "c6", creatorId: "u6", videoUrl: `${SAMPLE}/ForBiggerBlazes.mp4`, caption: "Day 1 of building Clip Studio 👨‍💻 #coding #nextjs #buildinpublic", sound: "original sound - chris.codes", durationSeconds: 15, likes: 1_240, comments: 86, saves: 120, shares: 40, views: 12_800, createdAt: "2026-11-24", hue: 220 },
+  { id: "c1", creatorId: "u1", videoUrl: "/samples/clip1.mp4", caption: "Create. Edit. Share. ✨ #ClipStudio #GoodVibes #fyp", sound: "original sound - ClipStudio", durationSeconds: 10, likes: 248_700, comments: 4_321, saves: 67_200, shares: 12_900, views: 2_400_000, createdAt: "2026-11-28", hue: 340 },
+  { id: "c2", creatorId: "u5", videoUrl: "/samples/clip2.mp4", caption: "Sunset session in San Juan 🌅 #LaUnion #surf #weekend", sound: "Golden Hour - Lofi Beats", durationSeconds: 10, likes: 18_400, comments: 312, saves: 2_100, shares: 880, views: 140_200, location: "San Juan, La Union", createdAt: "2026-11-27", hue: 20 },
+  { id: "c3", creatorId: "u3", videoUrl: "/samples/clip3.mp4", caption: "New dance challenge, try it! 💃 #dance #challenge #fyp", sound: "Dance Floor - Minji Remix", durationSeconds: 10, likes: 96_300, comments: 2_840, saves: 11_400, shares: 6_200, views: 980_000, effect: "Sparkles", createdAt: "2026-11-27", hue: 270 },
+  { id: "c4", creatorId: "u4", videoUrl: "/samples/clip4.mp4", caption: "Best street food in Binondo 🥟 #manila #foodtrip", sound: "original sound - clea.mnl", durationSeconds: 10, likes: 42_100, comments: 1_032, saves: 9_800, shares: 2_400, views: 410_000, location: "Binondo, Manila", createdAt: "2026-11-26", hue: 40 },
+  { id: "c5", creatorId: "u2", videoUrl: "/samples/clip5.mp4", caption: "Clutch moment 🔥 #gaming #clutch #fyp", sound: "Epic Moments - Kaye", durationSeconds: 10, likes: 31_800, comments: 640, saves: 3_300, shares: 1_100, views: 300_400, effect: "Retro VHS", createdAt: "2026-11-25", hue: 300 },
+  { id: "c6", creatorId: "u6", videoUrl: "/samples/clip6.mp4", caption: "Day 1 of building Clip Studio 👨‍💻 #coding #nextjs #buildinpublic", sound: "original sound - chris.codes", durationSeconds: 10, likes: 1_240, comments: 86, saves: 120, shares: 40, views: 12_800, createdAt: "2026-11-24", hue: 220 },
 ];
 
 export const comments: Comment[] = [
