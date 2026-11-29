@@ -91,7 +91,7 @@ export default function Timeline({ url, duration, start, end, current, onChange,
         <div className="absolute inset-y-0 left-0 rounded-l-lg bg-black/60" style={{ width: `${pct(start)}%` }} />
         <div className="absolute inset-y-0 right-0 rounded-r-lg bg-black/60" style={{ width: `${100 - pct(end)}%` }} />
         {/* Selected range frame */}
-        <div className="pointer-events-none absolute inset-y-0 rounded-md border-y-[3px] border-white" style={{ left: `${pct(start)}%`, width: `${pct(end) - pct(start)}%` }} />
+        <div className="pointer-events-none absolute inset-y-0 rounded-md border-y-[3px] border-coral" style={{ left: `${pct(start)}%`, width: `${pct(end) - pct(start)}%` }} />
         {(["start", "end"] as const).map((h) => (
           <button
             key={h}
@@ -99,14 +99,14 @@ export default function Timeline({ url, duration, start, end, current, onChange,
             onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = h; }}
             onPointerMove={onPointerMove}
             onPointerUp={() => (drag.current = null)}
-            className={`absolute inset-y-0 z-10 w-4 cursor-ew-resize bg-white ${h === "start" ? "-translate-x-full rounded-l-md" : "rounded-r-md"}`}
+            className={`absolute inset-y-0 z-10 grid w-4 cursor-ew-resize place-items-center bg-coral ${h === "start" ? "-translate-x-full rounded-l-md" : "rounded-r-md"}`}
             style={{ left: `${pct(h === "start" ? start : end)}%` }}
           >
-            <span className="mx-auto block h-5 w-0.5 rounded bg-charcoal/60" />
+            <span className="block h-5 w-0.5 rounded bg-white/90" />
           </button>
         ))}
         {/* Playhead */}
-        <div className="pointer-events-none absolute -top-1 bottom-[-4px] z-20 w-0.5 rounded bg-coral" style={{ left: `${pct(current)}%` }} />
+        <div className="pointer-events-none absolute -top-1 bottom-[-4px] z-20 w-0.5 rounded bg-fg" style={{ left: `${pct(current)}%` }} />
       </div>
       <div className="mt-1.5 flex justify-between text-[11px] text-muted tabular-nums">
         <span>{clock(start)}</span>
