@@ -178,7 +178,7 @@ export default function CreatePage() {
   const C = 2 * Math.PI * R;
 
   return (
-    <div className="relative flex-1 overflow-hidden bg-black text-white">
+    <div className="relative flex-1 overflow-hidden bg-black text-white lg:my-6 lg:h-[calc(100dvh-3rem)] lg:w-auto lg:flex-none lg:self-center lg:aspect-[9/16] lg:rounded-3xl lg:shadow-2xl">
       <video ref={video} playsInline muted className="hidden" />
       <canvas ref={canvas} width={720} height={1280} className="absolute inset-0 h-full w-full object-cover" />
 

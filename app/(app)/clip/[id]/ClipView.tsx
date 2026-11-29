@@ -31,7 +31,7 @@ export default function ClipView() {
   }
 
   return (
-    <div className="relative flex-1 overflow-hidden bg-black">
+    <div className="relative flex-1 overflow-hidden bg-black lg:bg-bg">
       <button
         onClick={() => router.back()}
         aria-label="Back"

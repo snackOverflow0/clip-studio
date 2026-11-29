@@ -48,7 +48,7 @@ export default function InboxPage() {
           </button>
         ))}
       </div>
-      <main className="no-scrollbar flex-1 overflow-y-auto pb-4">
+      <main className="no-scrollbar flex-1 overflow-y-auto lg:mx-auto lg:w-full lg:max-w-3xl pb-4">
         {list.length === 0 && <p className="px-8 py-16 text-center text-sm text-muted">Nothing here yet.</p>}
         <ul>
           {list.map((n) => {

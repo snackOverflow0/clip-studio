@@ -15,7 +15,7 @@ export default function EditProfilePage() {
   return (
     <>
       <PageHeader title="Edit profile" back />
-      <main className="no-scrollbar flex-1 overflow-y-auto px-5 py-6">
+      <main className="no-scrollbar flex-1 overflow-y-auto px-5 py-6 lg:mx-auto lg:w-full lg:max-w-lg">
         <div className="flex flex-col items-center">
           <Avatar user={{ ...me, displayName: form.displayName || me.displayName }} size={88} />
           <button className="mt-2 text-sm font-semibold text-coral">Change photo</button>

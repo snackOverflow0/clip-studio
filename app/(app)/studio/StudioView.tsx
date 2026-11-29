@@ -48,7 +48,7 @@ export default function StudioView() {
   return (
     <>
       <PageHeader title="Creator Studio" back />
-      <main className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-4 pb-6 pt-4">
+      <main className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-4 pb-6 pt-4 lg:px-8 lg:pt-6">
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted">Last {range} days</p>
           <div className="flex rounded-full bg-surface p-1 text-xs font-semibold">
@@ -58,7 +58,7 @@ export default function StudioView() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
           {[
             ["Views", compact(totalViews)],
             ["Watch-through", `${wtr}%`],
@@ -72,6 +72,7 @@ export default function StudioView() {
           ))}
         </div>
 
+        <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
         <Card title="Views over time" note={<><Dot c="#ff5b64" /> Views <Dot c="#8b5cf6" /> Watched to the end</>}>
           <LineChart data={[daily.views, daily.completions]} labels={daily.labels} />
         </Card>
@@ -111,6 +112,7 @@ export default function StudioView() {
             ))}
           </ul>
         </Card>
+        </div>
         <p className="text-center text-[11px] text-muted">Sample data shown until the database is connected.</p>
       </main>
       <BottomNav />
