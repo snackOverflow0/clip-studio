@@ -11,6 +11,7 @@ export interface Creator {
   following: number;
   likes: number;
   hue: number; // avatar gradient hue
+  avatarUrl?: string | null;
 }
 
 export interface Clip {
@@ -29,12 +30,16 @@ export interface Clip {
   effect?: string;
   createdAt: string;
   hue: number; // poster gradient while the video loads
+  creator?: Creator;        // set on clips loaded from Supabase
+  allowComments?: boolean;
+  posterUrl?: string | null;
 }
 
 export interface Comment {
   id: string;
   clipId: string;
   userId: string;
+  user?: Creator;           // set on comments loaded from Supabase
   body: string;
   likes: number;
   ago: string;
