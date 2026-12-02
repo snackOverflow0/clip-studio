@@ -9,12 +9,17 @@ import { clearDraft, getDraft, type Draft } from "@/lib/draft";
 import { filterCss } from "@/lib/filters";
 import { suggestCaption } from "@/lib/suggest";
 import { clips, me } from "@/lib/mock";
+import { useAuth } from "@/lib/auth";
+import { publishClip } from "@/lib/data";
+import { hasSupabase } from "@/lib/supabase";
 
 const THUMBS = 6;
 
 // Publish: thumbnail, caption with AI suggestions, optional location, comments setting, Post.
 export default function PublishPage() {
   const router = useRouter();
+  const { session, user, requireAuth } = useAuth();
+  const [postError, setPostError] = useState("");
   const [draft, setLocal] = useState<Draft | null>(null);
   const [ready, setReady] = useState(false);
   const [frames, setFrames] = useState<string[]>([]);
@@ -82,7 +87,35 @@ export default function PublishPage() {
     );
   };
 
+  // With Supabase: upload the video and cover to Storage, then save the clip row.
+  const postReal = () => requireAuth(async () => {
+    if (!draft || posting || !session) return;
+    setPostError(""); setPosting(3);
+    try {
+      const video = await (await fetch(draft.url)).blob();
+      const cover = frames[thumb] ? await (await fetch(frames[thumb])).blob() : null;
+      const id = await publishClip({
+        userId: session.user.id,
+        video,
+        mimeType: draft.mimeType || video.type || "video/webm",
+        cover,
+        caption: caption.trim(),
+        sound: draft.sound ?? `original sound - ${user?.username ?? "creator"}`,
+        durationSeconds: Math.min(30, draft.trimEnd - draft.trimStart),
+        trimStart: draft.trimStart,
+        location: locOn && location.trim() ? location.trim() : null,
+        allowComments,
+        onProgress: (p) => setPosting(Math.max(3, p)),
+      });
+      setDone(id);
+    } catch (e) {
+      setPosting(0);
+      setPostError(e instanceof Error ? e.message : "Upload failed. Try again.");
+    }
+  });
+
   const post = () => {
+    if (hasSupabase) { postReal(); return; }
     if (!draft || posting) return;
     let p = 0;
     const id = window.setInterval(() => {
@@ -91,7 +124,7 @@ export default function PublishPage() {
       if (p >= 100) {
         window.clearInterval(id);
         const newId = `local-${Date.now()}`;
-        // Until the database is connected, the new clip joins the sample feed for this session.
+        // Demo mode: the new clip joins the sample feed for this session.
         clips.unshift({
           id: newId, creatorId: me.id, videoUrl: draft.url, caption: caption.trim() || "New clip ✨",
           sound: draft.sound ?? `original sound - ${me.username}`, durationSeconds: Math.round(draft.trimEnd - draft.trimStart),
@@ -222,7 +255,10 @@ export default function PublishPage() {
             <p className="mt-1.5 text-center text-xs text-muted">Posting… {posting}%</p>
           </div>
         ) : (
-          <button onClick={post} className="coral-gradient h-12 w-full rounded-full text-sm font-bold text-white">Post</button>
+          <>
+            {postError && <p className="mb-2 text-center text-sm text-coral">{postError}</p>}
+            <button onClick={post} className="coral-gradient h-12 w-full rounded-full text-sm font-bold text-white">{hasSupabase && !session ? "Log in to post" : "Post"}</button>
+          </>
         )}
       </div>
     </>
