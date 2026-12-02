@@ -1,16 +1,37 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import Avatar from "@/components/Avatar";
-import { me } from "@/lib/mock";
+import { useAuth } from "@/lib/auth";
+import { updateProfile } from "@/lib/data";
+import { me as sampleMe } from "@/lib/mock";
 
-// Edit name, username and bio (saved locally until the database is connected).
+// Edit name, username and bio. Saved to your Supabase profile when signed in.
 export default function EditProfilePage() {
   const router = useRouter();
+  const { session, user, refreshProfile } = useAuth();
+  const me = user ?? sampleMe;
   const [form, setForm] = useState({ displayName: me.displayName, username: me.username, bio: me.bio });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const usernameOk = /^[a-z0-9_.]{3,24}$/.test(form.username);
+
+  useEffect(() => {
+    if (user) setForm({ displayName: user.displayName, username: user.username, bio: user.bio });
+  }, [user]);
+
+  const save = async () => {
+    if (!usernameOk) return;
+    if (!session) { router.push("/profile"); return; }
+    setBusy(true); setError("");
+    try {
+      await updateProfile(session.user.id, { display_name: form.displayName.trim(), username: form.username, bio: form.bio.trim() });
+      await refreshProfile();
+      router.push("/profile");
+    } catch (e) { setError(e instanceof Error ? e.message : "Couldn't save."); } finally { setBusy(false); }
+  };
 
   return (
     <>
@@ -22,7 +43,7 @@ export default function EditProfilePage() {
         </div>
         <form
           className="mt-6 space-y-4"
-          onSubmit={(e) => { e.preventDefault(); if (usernameOk) router.push("/profile"); }}
+          onSubmit={(e) => { e.preventDefault(); save(); }}
         >
           <Field label="Name">
             <input value={form.displayName} maxLength={40} onChange={(e) => setForm({ ...form, displayName: e.target.value })} className="input" />
@@ -33,7 +54,8 @@ export default function EditProfilePage() {
           <Field label="Bio" hint={`${form.bio.length}/160`}>
             <textarea value={form.bio} maxLength={160} onChange={(e) => setForm({ ...form, bio: e.target.value })} className="input h-24 resize-none py-2.5" />
           </Field>
-          <button type="submit" disabled={!usernameOk} className="coral-gradient h-11 w-full rounded-full text-sm font-semibold text-white disabled:opacity-40">Save</button>
+          {error && <p className="text-sm text-coral">{error}</p>}
+          <button type="submit" disabled={!usernameOk || busy} className="coral-gradient h-11 w-full rounded-full text-sm font-semibold text-white disabled:opacity-40">Save</button>
         </form>
       </main>
     </>

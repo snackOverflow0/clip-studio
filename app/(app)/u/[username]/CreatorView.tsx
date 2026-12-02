@@ -2,21 +2,39 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import ProfileView from "@/components/ProfileView";
 import BottomNav from "@/components/BottomNav";
-import { creators, me } from "@/lib/mock";
+import { useAuth } from "@/lib/auth";
+import { fetchClipsByCreator, fetchProfile } from "@/lib/data";
+import { creators, type Clip, type Creator } from "@/lib/mock";
+import { hasSupabase } from "@/lib/supabase";
 
-// Another creator's public profile.
+// Another creator's public profile: a real account when Supabase is connected, else a sample one.
 export default function CreatorView() {
   const { username } = useParams<{ username: string }>();
-  const user = creators.find((c) => c.username === decodeURIComponent(username ?? ""));
+  const name = decodeURIComponent(username ?? "");
+  const { session } = useAuth();
+  const sample = creators.find((c) => c.username === name);
+  const [user, setUser] = useState<Creator | null | undefined>(sample ?? (hasSupabase ? undefined : null));
+  const [clips, setClips] = useState<Clip[] | undefined>(undefined);
+
+  useEffect(() => {
+    if (sample || !hasSupabase) return;
+    fetchProfile({ username: name }).then(async (p) => {
+      setUser(p);
+      if (p) setClips(await fetchClipsByCreator(p.id));
+    });
+  }, [name, sample]);
 
   return (
     <>
       <PageHeader title={user ? user.displayName : "Profile"} back />
-      {user ? (
-        <ProfileView user={user} isMe={user.id === me.id} />
+      {user === undefined || (user && !sample && clips === undefined) ? (
+        <div className="grid flex-1 place-items-center"><span className="size-8 animate-spin rounded-full border-2 border-coral border-t-transparent" /></div>
+      ) : user ? (
+        <ProfileView user={user} isMe={!!session && session.user.id === user.id} realClips={sample ? undefined : clips} />
       ) : (
         <main className="flex-1 px-8 py-16 text-center">
           <p className="font-semibold">This account doesn&apos;t exist</p>
