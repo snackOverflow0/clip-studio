@@ -15,23 +15,30 @@ interface Props {
   clip: Clip;
   active: boolean;
   muted: boolean;
+  liked: boolean;
+  saved: boolean;
+  following: boolean;
+  isOwn?: boolean;
   onToggleMute: () => void;
-  onOpenComments: (clip: Clip) => void;
-  onOpenShare: (clip: Clip) => void;
+  onLike: (on?: boolean) => void;
+  onSave: () => void;
+  onFollow: () => void;
+  onOpenComments: () => void;
+  onOpenShare: () => void;
 }
 
-// One full-screen clip in the feed, laid out like the design: video, right action rail,
-// creator + caption + sound at the bottom left, and a thin progress bar.
-export default function ClipCard({ clip, active, muted, onToggleMute, onOpenComments, onOpenShare }: Props) {
-  const creator = creatorById(clip.creatorId);
+// One full-screen clip in the feed: video, the action column (over the video on phones,
+// beside it on computers), creator + caption + sound at the bottom left, and a progress bar.
+export default function ClipCard({
+  clip, active, muted, liked, saved, following, isOwn = false,
+  onToggleMute, onLike, onSave, onFollow, onOpenComments, onOpenShare,
+}: Props) {
+  const creator = clip.creator ?? creatorById(clip.creatorId);
   const video = useRef<HTMLVideoElement>(null);
   const lastTap = useRef(0);
   const tapTimer = useRef(0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [liked, setLiked] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [following, setFollowing] = useState(false);
   const [bursts, setBursts] = useState<{ id: number; x: number; y: number }[]>([]);
   const [bounce, setBounce] = useState(0);
 
@@ -59,7 +66,7 @@ export default function ClipCard({ clip, active, muted, onToggleMute, onOpenComm
   };
 
   const like = (on?: boolean) => {
-    setLiked((l) => (on === undefined ? !l : on));
+    onLike(on);
     setBounce((b) => b + 1);
   };
 
@@ -80,8 +87,6 @@ export default function ClipCard({ clip, active, muted, onToggleMute, onOpenComm
     }
   };
 
-  const count = (n: number, on: boolean) => compact(n + (on ? 1 : 0));
-
   return (
     <article className="relative flex h-full w-full justify-center bg-black lg:items-end lg:gap-5 lg:bg-transparent lg:px-4 lg:pb-6 lg:pt-16" aria-label={`Clip by @${creator.username}`}>
       <div className="relative h-full w-full overflow-hidden lg:aspect-[9/16] lg:w-auto lg:max-w-full lg:rounded-2xl lg:shadow-2xl">
@@ -92,6 +97,7 @@ export default function ClipCard({ clip, active, muted, onToggleMute, onOpenComm
       <video
         ref={video}
         src={clip.videoUrl}
+        poster={clip.posterUrl ?? undefined}
         className="absolute inset-0 h-full w-full object-cover"
         loop
         muted={muted}
@@ -147,9 +153,9 @@ export default function ClipCard({ clip, active, muted, onToggleMute, onOpenComm
           <Link href={`/u/${creator.username}`} aria-label={`@${creator.username}`}>
             <Avatar user={creator} size={46} ring />
           </Link>
-          {!following && (
+          {!following && !isOwn && (
             <button
-              onClick={() => setFollowing(true)}
+              onClick={onFollow}
               aria-label={`Follow @${creator.username}`}
               className="absolute -bottom-2.5 left-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-coral text-white"
             >
@@ -157,16 +163,16 @@ export default function ClipCard({ clip, active, muted, onToggleMute, onOpenComm
             </button>
           )}
         </div>
-        <RailButton label="Like" active={liked} onClick={() => like()} count={count(clip.likes, liked)} bounceKey={bounce}>
+        <RailButton label="Like" active={liked} onClick={() => like()} count={compact(clip.likes)} bounceKey={bounce}>
           <HeartIcon filled width={32} height={32} strokeWidth={0} className={liked ? "text-coral" : "text-white lg:text-fg"} />
         </RailButton>
-        <RailButton label="Comments" onClick={() => onOpenComments(clip)} count={compact(clip.comments)}>
+        <RailButton label="Comments" onClick={onOpenComments} count={compact(clip.comments)}>
           <CommentIcon filled width={30} height={30} strokeWidth={0} />
         </RailButton>
-        <RailButton label="Save" active={saved} onClick={() => setSaved((s) => !s)} count={count(clip.saves, saved)}>
+        <RailButton label="Save" active={saved} onClick={onSave} count={compact(clip.saves)}>
           <BookmarkIcon filled width={28} height={28} strokeWidth={0} className={saved ? "text-amber-400" : "text-white lg:text-fg"} />
         </RailButton>
-        <RailButton label="Share" onClick={() => onOpenShare(clip)} count={compact(clip.shares)}>
+        <RailButton label="Share" onClick={onOpenShare} count={compact(clip.shares)}>
           <ShareIcon filled width={30} height={30} strokeWidth={0} />
         </RailButton>
         <span className="spin-slow mt-1 grid size-11 place-items-center rounded-full border-[6px] border-zinc-800 bg-zinc-900 lg:hidden">
@@ -190,7 +196,7 @@ function RailButton({
 }
 
 function CaptionBlock({ clip }: { clip: Clip }) {
-  const creator = creatorById(clip.creatorId);
+  const creator = clip.creator ?? creatorById(clip.creatorId);
   return (
       <div className="absolute bottom-20 left-3 right-20 z-20 text-white lg:bottom-5 lg:right-4">
         <Link href={`/u/${creator.username}`} className="inline-flex items-center gap-1.5 text-[15px] font-semibold">
