@@ -4,6 +4,13 @@
 
 ![Software architecture](img/02-software-architecture.png)
 
+| Layer | Contents |
+|---|---|
+| **Client/device** | Mobile app and web (creator, viewer, moderator), camera and microphone (live AR capture), touchscreen (tap AR objects), gestures (hand tracking, ASL), location services (AR unlock, denial path) |
+| **Cloud services** | Supabase: Auth + RLS, Postgres, Realtime, Functions, Storage; AI model API; push services |
+| **Output** | Video processing, live engagement, notifications, analytics, ASL recognition, moderation |
+| **Security and infrastructure** | Data encryption, row-level security, continuous monitoring, CI/CD pipelines, high availability |
+
 - **clip-studio-web** — Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. Screens live in
   `app/(app)/`, shared UI in `components/`, logic (effects, face tracking, drafts, filters, moderation,
   suggestions, Supabase client) in `lib/`.
