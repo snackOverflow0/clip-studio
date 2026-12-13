@@ -6,7 +6,7 @@ with clips of up to 30 seconds.
 Live: **https://clip-studio-nu.vercel.app**
 
 > The app currently runs on sample data. The Supabase database schema is ready in
-> `supabase/migrations/` and will be connected in a later phase.
+> `database/migrations/` and will be connected in a later phase.
 
 ## Features
 
@@ -33,23 +33,34 @@ Realtime) · MediaPipe Tasks Vision · Docker · Vercel
 ## Run it
 
 ```bash
+cd clip-studio-web
 npm install
 npm run dev          # http://localhost:3000
 ```
 
-Or with Docker: `docker compose up --build`.
+Or with Docker, from the repo root: `docker compose up --build`.
 
 ## Project layout
 
 ```
-app/(app)/            screens: feed, discover, create (record → edit → publish), live, inbox,
-                      profile, studio (analytics), moderation, admin, clip/tag/user pages
-components/           shared UI: ClipCard, sheets, charts, editor timeline, icons
-lib/                  sample data, effects + face tracking, draft state, filters, moderation logic
-public/samples/       bundled 10-second sample clips
-supabase/migrations/  database schema (tables, security rules, storage, analytics functions)
-supabase/tests/       end-to-end database test you can run on plain Postgres
-docs/PLAN.md          build plan and progress
+checks/               end-to-end database test (runs every migration + a full scenario)
+database/migrations/  Supabase schema: tables, security rules, storage, analytics functions
+docs/
+  img/                swimlane, software architecture, network architecture diagrams
+  team/               team members and roles
+  01-workflow.md      how a clip moves through the app; team workflow
+  02-requirements.md  roles, functional and non-functional requirements
+  03-analysis.md      software and network architecture, key decisions
+  04-database.md      entity relationships and every table
+implementation/       build plan and progress (PLAN.md)
+clip-studio-mobile/   Expo app (planned)
+clip-studio-web/      Next.js web app
+  app/(app)/          screens: feed, discover, create, live, inbox, profile, studio, moderation, admin
+  components/         shared UI
+  lib/                sample data, effects + face tracking, drafts, filters, moderation logic
+  public/samples/     bundled sample clips
+tools/                helper scripts (db-check.sh)
+docker-compose.yml    runs clip-studio-web in Docker
 ```
 
 ## Design
