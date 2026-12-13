@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Runs the database check from checks/README.md on a throwaway Postgres database.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+DB=${1:-clip_test}
+dropdb --if-exists "$DB"; createdb "$DB"
+psql -d "$DB" -q -f checks/supabase_stubs.sql
+for f in database/migrations/*.sql; do psql -d "$DB" -q -v ON_ERROR_STOP=1 -f "$f"; done
+psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/scenario.sql
+echo "Database check passed."
