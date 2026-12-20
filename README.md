@@ -19,6 +19,7 @@ Live: **https://clip-studio-nu.vercel.app**
 | **AR effects** | Live face tracking (MediaPipe FaceDetector, in the browser) for face filters, plus color grades and overlays; falls back to a fixed position on devices that can't run it |
 | **Edit Video** | Trim (filmstrip with handles, 30 s max), text, stickers, effects, filters, music, undo/redo |
 | **Publish** | Cover picker, caption with AI caption and hashtag suggestions, optional location tag, comments on/off |
+| **Laser Tag duels** | Real-life laser tag with the camera: body tracking (MediaPipe pose) outlines people, a shot hits when the crosshair is on someone. Make a room, share the 6-letter code, play a 30 s – 2 min round live over Supabase Realtime; the result is saved. `/duel?demo` plays between two tabs without an account |
 | **Live** | Go live with a title, viewer count, streaming chat, floating hearts, gifts and an end summary |
 | **Inbox** | Likes, comments, mentions, follows and moderation updates, with filters |
 | **Creator Studio** | Analytics with five charts: views over time, watch-through by clip, engagement breakdown, views by hour, top clips |
@@ -43,6 +44,10 @@ Or with Docker, from the repo root: `docker compose up --build`.
 
 New machine? `tools/setup.sh` (macOS/Linux) or `tools/setup.ps1` (Windows) checks the dev tools
 and creates `clip-studio-web/.env.local`.
+
+**Supabase.** The project's URL and publishable key are in `clip-studio-web/.env.production`
+(both are public by design; the data is protected by row-level security). Put the same two lines in
+`.env.local` for `npm run dev`. Never commit a `service_role` key.
 
 **Staff tools.** Moderation and Admin are kept out of the user app until the staff console is
 built: no links, and `/moderation` and `/admin` answer 404. To work on them locally, add
