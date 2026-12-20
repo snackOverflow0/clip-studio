@@ -5,6 +5,9 @@ import Sheet from "./Sheet";
 import { CheckIcon, FlagIcon, ShareIcon } from "./icons";
 import { me, type Clip } from "@/lib/mock";
 import { fileReport, type Reason } from "@/lib/moderation";
+import { useAuth } from "@/lib/auth";
+import { recordShare, reportClip } from "@/lib/data";
+import { hasSupabase } from "@/lib/supabase";
 
 const REASONS = [
   { id: "spam", label: "Spam or misleading" },
@@ -23,17 +26,29 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState("");
+  const { session, requireAuth } = useAuth();
+  const uid = session?.user.id ?? null;
+  // Shares and reports are stored for real clips; sample clips (no database) stay local.
+  const real = hasSupabase;
 
   if (!clip) return null;
   const url = typeof window !== "undefined" ? `${window.location.origin}/clip/${clip.id}` : `/clip/${clip.id}`;
   const close = () => { setStep("share"); setReason(null); setDetails(""); setCopied(false); onClose(); };
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(url); setCopied(true); } catch { setCopied(false); }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      if (real) recordShare(clip.id, uid, "link").catch(() => {});
+    } catch { setCopied(false); }
   };
   const nativeShare = async () => {
     if (navigator.share) {
-      try { await navigator.share({ title: "Clip Studio", text: clip.caption, url }); } catch { /* cancelled */ }
+      try {
+        await navigator.share({ title: "Clip Studio", text: clip.caption, url });
+        if (real) recordShare(clip.id, uid, "native").catch(() => {});
+      } catch { /* cancelled */ }
     } else {
       copy();
     }
@@ -78,11 +93,21 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
           />
           <button
             disabled={!reason}
-            onClick={() => { if (reason) fileReport(clip.id, me.id, reason as Reason, details.trim()); setStep("done"); }}
+            onClick={() => {
+              if (!reason) return;
+              if (!real) { fileReport(clip.id, me.id, reason as Reason, details.trim()); setStep("done"); return; }
+              requireAuth(async () => {
+                if (!uid) return;
+                setError("");
+                try { await reportClip(clip.id, uid, reason, details.trim()); setStep("done"); }
+                catch (e) { setError(e instanceof Error ? e.message : "Couldn't send the report."); }
+              });
+            }}
             className="coral-gradient mt-4 h-11 rounded-full text-sm font-semibold text-white disabled:opacity-40"
           >
             Submit report
           </button>
+          {error && <p role="alert" className="mt-2 text-sm text-coral-ink">{error}</p>}
         </div>
       )}
 

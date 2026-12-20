@@ -10,7 +10,7 @@ import {
   SearchIcon, TargetIcon, UserIcon, UsersIcon,
 } from "./icons";
 import { useAuth } from "@/lib/auth";
-import { suggestedCreators } from "@/lib/data";
+import { fetchFollowingProfiles } from "@/lib/data";
 import { creators, type Creator } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
 import { useStoredFlag } from "@/lib/useStoredFlag";
@@ -49,8 +49,8 @@ export default function DesktopSidebar() {
   // Accounts you follow, only once you're signed in (signed-out visitors get the footer links).
   useEffect(() => {
     if (!session) return;
-    (hasSupabase ? suggestedCreators(user?.id, 6) : Promise.resolve(creators.slice(1, 6))).then(setFollowing);
-  }, [session, user?.id]);
+    (hasSupabase ? fetchFollowingProfiles(session.user.id, 8) : Promise.resolve(creators.slice(1, 6))).then(setFollowing);
+  }, [session]);
 
   useEffect(() => {
     const close = (e: MouseEvent) => { if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false); };

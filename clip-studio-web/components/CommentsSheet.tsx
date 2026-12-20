@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Avatar from "./Avatar";
 import { HeartIcon, SmileIcon, XIcon } from "./icons";
 import { useAuth } from "@/lib/auth";
-import { addComment, fetchComments } from "@/lib/data";
+import { addComment, fetchCommentLikes, fetchComments, setCommentLiked } from "@/lib/data";
 import { comments as sampleComments, creatorById, type Clip, type Comment } from "@/lib/mock";
 import { compact } from "@/lib/format";
 
@@ -19,6 +19,7 @@ export default function CommentsSheet({
   const [list, setList] = useState<Comment[] | null>(null);
   const [text, setText] = useState("");
   const [liked, setLiked] = useState<Record<string, boolean>>({});
+  const [likedBefore, setLikedBefore] = useState<Set<string>>(new Set()); // your likes already counted in c.likes
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -27,9 +28,16 @@ export default function CommentsSheet({
     if (!clip) return;
     let cancelled = false;
     const load = live ? fetchComments(clip.id).then((c) => c ?? []) : Promise.resolve(sampleComments.filter((c) => c.clipId === clip.id));
-    load.then((c) => { if (!cancelled) setList(c); });
+    load.then(async (c) => {
+      if (cancelled) return;
+      setList(c);
+      if (live && session) {
+        const mine = await fetchCommentLikes(session.user.id, c.map((x) => x.id));
+        if (!cancelled) { setLikedBefore(mine); setLiked(Object.fromEntries([...mine].map((id) => [id, true]))); }
+      }
+    });
     return () => { cancelled = true; };
-  }, [clip, live]);
+  }, [clip, live, session]);
 
   useEffect(() => {
     if (!clip) return;
@@ -69,6 +77,7 @@ export default function CommentsSheet({
           {list?.map((c) => {
             const u = c.user ?? creatorById(c.userId);
             const on = !!liked[c.id];
+            const count = c.likes + (on ? 1 : 0) - (likedBefore.has(c.id) ? 1 : 0);
             return (
               <li key={c.id} className="flex gap-3">
                 <Avatar user={u} size={36} />
@@ -77,9 +86,12 @@ export default function CommentsSheet({
                   <p className="mt-0.5 text-sm leading-snug">{c.body}</p>
                   <p className="mt-1 text-xs text-muted">{c.ago} · <button className="font-semibold">Reply</button></p>
                 </div>
-                <button onClick={() => setLiked((l) => ({ ...l, [c.id]: !on }))} className="flex flex-col items-center text-muted" aria-label="Like comment">
+                <button onClick={() => requireAuth(() => {
+                  setLiked((l) => ({ ...l, [c.id]: !on }));
+                  if (live && session) setCommentLiked(session.user.id, c.id, !on).catch(() => setLiked((l) => ({ ...l, [c.id]: on })));
+                })} className="flex flex-col items-center text-muted" aria-label={on ? "Unlike comment" : "Like comment"} aria-pressed={on}>
                   <HeartIcon width={16} height={16} filled={on} className={on ? "text-coral-ink" : ""} />
-                  <span className="text-[11px]">{compact(c.likes + (on ? 1 : 0))}</span>
+                  <span className="text-[11px]">{compact(Math.max(0, count))}</span>
                 </button>
               </li>
             );
