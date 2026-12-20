@@ -7,7 +7,7 @@ import Avatar from "./Avatar";
 import ThemeToggle from "./ThemeToggle";
 import {
   ChartIcon, CompassIcon, HomeIcon, InboxIcon, LogOutIcon, LogoMark, MoreIcon, PlusIcon, RadioIcon,
-  SearchIcon, SettingsIcon, ShieldIcon, UserIcon, UsersIcon,
+  SearchIcon, UserIcon, UsersIcon,
 } from "./icons";
 import { useAuth } from "@/lib/auth";
 import { suggestedCreators } from "@/lib/data";
@@ -28,8 +28,6 @@ const main: Item[] = [
 
 const more: Item[] = [
   { href: "/studio", label: "Creator Studio", icon: ChartIcon },
-  { href: "/moderation", label: "Moderation", icon: ShieldIcon },
-  { href: "/admin", label: "Admin", icon: SettingsIcon },
 ];
 
 // Left navigation on computers (phones use the bottom tab bar).

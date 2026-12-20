@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Avatar from "./Avatar";
 import ClipTile from "./ClipTile";
-import { BookmarkIcon, ChartIcon, HeartIcon, SettingsIcon, ShieldIcon, VerifiedIcon, VideoIcon } from "./icons";
+import { BookmarkIcon, ChartIcon, HeartIcon, VerifiedIcon, VideoIcon } from "./icons";
 import { clips, clipsByCreator, type Clip, type Creator } from "@/lib/mock";
 import { useAuth } from "@/lib/auth";
 import { fetchCollection, setFollowing as saveFollow } from "@/lib/data";
@@ -89,11 +89,7 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
         <p className="mt-4 max-w-xs text-sm">{user.bio}</p>
 
         {isMe && (
-          <div className="mt-4 grid w-full max-w-xs grid-cols-2 gap-2 text-left">
-            <Link href="/studio" className="flex items-center gap-2 rounded-xl bg-surface p-3 text-sm font-medium"><ChartIcon width={18} height={18} className="text-coral" /> Analytics</Link>
-            <Link href="/moderation" className="flex items-center gap-2 rounded-xl bg-surface p-3 text-sm font-medium"><ShieldIcon width={18} height={18} className="text-coral" /> Moderation</Link>
-            <Link href="/admin" className="col-span-2 flex items-center gap-2 rounded-xl bg-surface p-3 text-sm font-medium"><SettingsIcon width={18} height={18} className="text-coral" /> Admin: accounts and AR effects</Link>
-          </div>
+          <Link href="/studio" className="mt-4 flex w-full max-w-xs items-center gap-2 rounded-xl bg-surface p-3 text-left text-sm font-medium"><ChartIcon width={18} height={18} className="text-coral" /> Creator Studio: views, watch time and top clips</Link>
         )}
       </section>
 
