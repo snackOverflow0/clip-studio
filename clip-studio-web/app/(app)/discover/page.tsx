@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
 import ClipTile from "@/components/ClipTile";
 import Avatar from "@/components/Avatar";
@@ -11,9 +12,45 @@ import { compact } from "@/lib/format";
 
 type Scope = "top" | "clips" | "people" | "tags";
 
-// Discover: search clips, people and hashtags, with trending hashtags and clips.
+// Explore categories. A clip belongs to a category when its caption or sound mentions one of
+// the words (later this comes from the clip's own category field in the database).
+const CATEGORIES: { id: string; label: string; words: string[] }[] = [
+  { id: "all", label: "All", words: [] },
+  { id: "trending", label: "Trending", words: [] },
+  { id: "dance", label: "Dance", words: ["dance", "challenge"] },
+  { id: "food", label: "Food", words: ["food", "street food", "binondo"] },
+  { id: "travel", label: "Travel", words: ["launion", "surf", "sunset", "manila", "city"] },
+  { id: "gaming", label: "Gaming", words: ["gaming", "clutch"] },
+  { id: "tech", label: "Tech", words: ["coding", "nextjs", "buildinpublic"] },
+];
+
+const inCategory = (c: (typeof clips)[number], id: string) => {
+  const cat = CATEGORIES.find((x) => x.id === id);
+  if (!cat || !cat.words.length) return true;
+  const text = `${c.caption} ${c.sound}`.toLowerCase();
+  return cat.words.some((w) => text.includes(w));
+};
+
+// Explore: category chips and a grid of clips, plus search across clips, people and hashtags.
+// The sidebar's search box opens this page with ?q=.
 export default function DiscoverPage() {
-  const [q, setQ] = useState("");
+  return (
+    <Suspense fallback={null}>
+      <ExploreRoute />
+    </Suspense>
+  );
+}
+
+// A new search from the sidebar starts the page afresh with that query.
+function ExploreRoute() {
+  const initial = useSearchParams().get("q") ?? "";
+  return <Explore key={initial} initial={initial} />;
+}
+
+function Explore({ initial }: { initial: string }) {
+  const router = useRouter();
+  const [q, setQ] = useState(initial);
+  const [cat, setCat] = useState("all");
   const [scope, setScope] = useState<Scope>("top");
   const query = q.trim().toLowerCase().replace(/^#/, "");
 
@@ -26,10 +63,17 @@ export default function DiscoverPage() {
     };
   }, [query]);
 
+  const grid = useMemo(() => {
+    const list = clips.filter((c) => inCategory(c, cat));
+    return cat === "trending" ? [...list].sort((a, b) => b.views - a.views) : list;
+  }, [cat]);
+
+  const clear = () => { setQ(""); router.replace("/discover"); };
+
   return (
     <>
       <div className="px-4 pb-2 pt-[max(env(safe-area-inset-top),14px)] lg:px-8 lg:pt-6">
-        <label className="flex h-11 items-center gap-2 rounded-full bg-surface px-4">
+        <label className="flex h-11 items-center gap-2 rounded-full bg-surface px-4 focus-within:ring-2 focus-within:ring-coral/50 lg:hidden">
           <SearchIcon width={18} height={18} className="text-muted" />
           <input
             value={q}
@@ -38,8 +82,14 @@ export default function DiscoverPage() {
             aria-label="Search"
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
           />
-          {q && <button onClick={() => setQ("")} aria-label="Clear search"><XIcon width={16} height={16} className="text-muted" /></button>}
+          {q && <button onClick={clear} aria-label="Clear search"><XIcon width={16} height={16} className="text-muted" /></button>}
         </label>
+        {results && (
+          <div className="mt-3 flex items-center gap-3 lg:mt-0">
+            <p className="hidden text-lg font-bold lg:block">Results for &ldquo;{q}&rdquo;</p>
+            <button onClick={clear} className="hidden text-sm font-semibold text-muted hover:text-fg lg:block">Clear</button>
+          </div>
+        )}
         {results && (
           <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
             {(["top", "clips", "people", "tags"] as const).map((s) => (
@@ -52,21 +102,32 @@ export default function DiscoverPage() {
         )}
       </div>
 
-      <main className="no-scrollbar flex-1 overflow-y-auto px-4 pb-6 lg:px-8">
+      <main data-fullwidth className="no-scrollbar flex-1 overflow-y-auto px-4 pb-6 lg:px-8">
         {!results ? (
           <>
-            <h2 className="mt-2 text-[15px] font-semibold">Trending hashtags</h2>
+            <div role="tablist" aria-label="Categories" className="no-scrollbar sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-bg px-4 py-3 lg:-mx-8 lg:px-8">
+              {CATEGORIES.map((c) => (
+                <button key={c.id} role="tab" aria-selected={cat === c.id} onClick={() => setCat(c.id)}
+                  className={`shrink-0 rounded-lg px-3.5 py-1.5 text-[15px] font-semibold transition-colors ${cat === c.id ? "bg-fg text-bg" : "bg-surface text-fg hover:bg-surface-2"}`}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            {grid.length ? (
+              <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                {grid.map((c, i) => <ClipTile key={c.id} clip={c} details badge={cat === "trending" && i < 3 ? `#${i + 1}` : undefined} />)}
+              </div>
+            ) : (
+              <p className="py-16 text-center text-sm text-muted">Nothing in this category yet. Try All or Trending.</p>
+            )}
+            <h2 className="mt-8 text-[15px] font-bold">Trending hashtags</h2>
             <div className="mt-2 flex flex-wrap gap-2">
               {trendingTags.map((t) => (
-                <Link key={t.tag} href={`/tag/${t.tag.toLowerCase()}`} className="rounded-full bg-surface px-3 py-1.5 text-sm">
+                <Link key={t.tag} href={`/tag/${t.tag.toLowerCase()}`} className="rounded-full bg-surface px-3 py-1.5 text-sm hover:bg-surface-2">
                   <span className="font-semibold text-coral">#</span>{t.tag}
                   <span className="ml-1.5 text-xs text-muted">{compact(t.clips)}</span>
                 </Link>
               ))}
-            </div>
-            <h2 className="mt-6 text-[15px] font-semibold">Trending clips</h2>
-            <div className="mt-2 grid grid-cols-3 gap-1.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-3">
-              {[...clips].sort((a, b) => b.views - a.views).map((c) => <ClipTile key={c.id} clip={c} />)}
             </div>
           </>
         ) : (
@@ -108,7 +169,7 @@ export default function DiscoverPage() {
             {(scope === "top" || scope === "clips") && results.clips.length > 0 && (
               <section>
                 {scope === "top" && <h2 className="mb-2 text-[15px] font-semibold">Clips</h2>}
-                <div className="grid grid-cols-3 gap-1.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-3">{results.clips.map((c) => <ClipTile key={c.id} clip={c} />)}</div>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">{results.clips.map((c) => <ClipTile key={c.id} clip={c} details />)}</div>
               </section>
             )}
             {results.people.length + results.tags.length + results.clips.length === 0 && (
