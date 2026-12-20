@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Timeline from "@/components/editor/Timeline";
 import Sheet from "@/components/Sheet";
 import {
