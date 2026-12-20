@@ -1,6 +1,6 @@
-// Reads and writes Clip Studio data in Supabase, shaped like the sample data in lib/mock.ts
-// so the screens work the same either way. Every function returns null (or does nothing)
-// when Supabase isn't configured, and the screens fall back to the samples.
+// Reads and writes Clip Studio data in Supabase, shaped like the types in lib/mock.ts.
+// When Supabase is configured every screen uses only this real data. Without it (local
+// development with no .env.local) functions return null or nothing and screens use the samples.
 
 import { supabase } from "./supabase";
 import type { Clip, Comment, Creator } from "./mock";
@@ -35,6 +35,7 @@ interface ClipRow {
 }
 
 interface CommentRow {
+  like_count?: number;
   id: string;
   clip_id: string;
   user_id: string;
@@ -79,6 +80,8 @@ export function creatorFromProfile(p: ProfileRow, stats?: { followers: number; f
 
 function publicUrl(bucket: string, path: string | null): string | null {
   if (!supabase || !path) return null;
+  // Clips that ship with the site (public/samples) store their own path or a full URL.
+  if (path.startsWith("/") || path.startsWith("http")) return path;
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
@@ -170,6 +173,15 @@ export async function updateProfile(userId: string, patch: { username?: string; 
   }
 }
 
+/** Accounts the user follows, most recently followed first. */
+export async function fetchFollowingProfiles(userId: string, limit = 8): Promise<Creator[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("follows")
+    .select("created_at, profile:profiles!follows_following_id_fkey(id, username, display_name, bio, avatar_url)")
+    .eq("follower_id", userId).order("created_at", { ascending: false }).limit(limit);
+  return ((data ?? []) as unknown as { profile: ProfileRow | null }[]).flatMap((r) => (r.profile ? [creatorFromProfile(r.profile)] : []));
+}
+
 export async function suggestedCreators(excludeId?: string | null, limit = 8): Promise<Creator[]> {
   if (!supabase) return [];
   let q = supabase.from("profiles").select("id, username, display_name, bio, avatar_url").order("created_at", { ascending: false }).limit(limit);
@@ -234,15 +246,30 @@ export async function fetchComments(clipId: string): Promise<Comment[] | null> {
   if (!supabase) return null;
   const { data } = await supabase
     .from("comments")
-    .select("id, clip_id, user_id, body, created_at, user:profiles!comments_user_id_fkey(id, username, display_name, bio, avatar_url)")
+    .select("id, clip_id, user_id, body, created_at, like_count, user:profiles!comments_user_id_fkey(id, username, display_name, bio, avatar_url)")
     .eq("clip_id", clipId)
     .is("parent_id", null)
     .order("created_at", { ascending: false })
     .limit(100);
   return ((data ?? []) as unknown as CommentRow[]).map((r) => ({
-    id: r.id, clipId: r.clip_id, userId: r.user_id, body: r.body, likes: 0, ago: ago(r.created_at),
+    id: r.id, clipId: r.clip_id, userId: r.user_id, body: r.body, likes: r.like_count ?? 0, ago: ago(r.created_at),
     user: r.user ? creatorFromProfile(r.user) : undefined,
   }));
+}
+
+/** Which of these comments the user has liked. */
+export async function fetchCommentLikes(userId: string, commentIds: string[]): Promise<Set<string>> {
+  if (!supabase || commentIds.length === 0) return new Set();
+  const { data } = await supabase.from("comment_likes").select("comment_id").eq("user_id", userId).in("comment_id", commentIds);
+  return new Set((data ?? []).map((r) => r.comment_id as string));
+}
+
+export async function setCommentLiked(userId: string, commentId: string, on: boolean) {
+  if (!supabase) return;
+  const { error } = on
+    ? await supabase.from("comment_likes").insert({ user_id: userId, comment_id: commentId })
+    : await supabase.from("comment_likes").delete().eq("user_id", userId).eq("comment_id", commentId);
+  if (error && !error.message.includes("duplicate")) throw new Error(error.message);
 }
 
 export async function addComment(clipId: string, userId: string, body: string) {
@@ -299,4 +326,120 @@ export async function publishClip(input: {
   if (error) throw new Error(error.message);
   input.onProgress?.(100);
   return id;
+}
+
+// ------------------------------------------------------------------ explore and search
+
+const PROFILE_COLS = "id, username, display_name, bio, avatar_url";
+
+/** Escape % and _ so a search for "50%" looks for that text, not a pattern. */
+const like = (q: string) => `%${q.replace(/[,()]/g, " ").replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+export async function fetchExplore(limit = 60): Promise<Clip[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("clips").select(CLIP_SELECT).eq("status", "published").order("created_at", { ascending: false }).limit(limit);
+  return ((data ?? []) as unknown as ClipRow[]).map(clipFromRow);
+}
+
+export async function searchClips(q: string): Promise<Clip[]> {
+  if (!supabase || !q.trim()) return [];
+  const p = like(q.trim());
+  const { data } = await supabase.from("clips").select(CLIP_SELECT).eq("status", "published")
+    .or(`caption.ilike.${p},sound_name.ilike.${p}`).order("created_at", { ascending: false }).limit(40);
+  return ((data ?? []) as unknown as ClipRow[]).map(clipFromRow);
+}
+
+export async function searchProfiles(q: string): Promise<Creator[]> {
+  if (!supabase || !q.trim()) return [];
+  const p = like(q.trim());
+  const { data } = await supabase.from("profiles").select(PROFILE_COLS).or(`username.ilike.${p},display_name.ilike.${p}`).limit(20);
+  const rows = (data ?? []) as ProfileRow[];
+  if (rows.length === 0) return [];
+  const { data: stats } = await supabase.from("profile_stats").select("id, followers, following, likes").in("id", rows.map((r) => r.id));
+  const byId = new Map((stats ?? []).map((s) => [s.id as string, s as { followers: number; following: number; likes: number }]));
+  return rows.map((r) => creatorFromProfile(r, byId.get(r.id)));
+}
+
+export async function fetchTrendingTags(limit = 12): Promise<{ tag: string; clips: number }[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.rpc("trending_hashtags", { p_limit: limit });
+  return ((data ?? []) as { tag: string; clips: number }[]).map((t) => ({ tag: t.tag, clips: Number(t.clips) }));
+}
+
+/** Published clips with a hashtag (without the #), newest first. */
+export async function fetchClipsByTag(tag: string): Promise<Clip[]> {
+  if (!supabase) return [];
+  const { data: h } = await supabase.from("hashtags").select("id").eq("tag", tag.replace(/^#/, "").toLowerCase()).maybeSingle();
+  if (!h) return [];
+  const { data: links } = await supabase.from("clip_hashtags").select("clip_id").eq("hashtag_id", h.id).limit(200);
+  const ids = (links ?? []).map((l) => l.clip_id as string);
+  if (ids.length === 0) return [];
+  const { data } = await supabase.from("clips").select(CLIP_SELECT).in("id", ids).eq("status", "published").order("created_at", { ascending: false });
+  return ((data ?? []) as unknown as ClipRow[]).map(clipFromRow);
+}
+
+// ------------------------------------------------------------------ notifications
+
+export interface Activity {
+  id: string;
+  type: string;
+  body: string;
+  ago: string;
+  unread: boolean;
+  actor?: Creator;
+  clip?: Clip;
+}
+
+export async function fetchNotifications(userId: string): Promise<Activity[]> {
+  if (!supabase) return [];
+  const { data } = await supabase.from("notifications")
+    .select(`id, type, body, read_at, created_at, clip_id, actor:profiles!notifications_actor_id_fkey(${PROFILE_COLS})`)
+    .eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
+  const rows = (data ?? []) as unknown as { id: string; type: string; body: string; read_at: string | null; created_at: string; clip_id: string | null; actor: ProfileRow | null }[];
+  const clipIds = [...new Set(rows.map((r) => r.clip_id).filter((x): x is string => !!x))];
+  const clips = new Map<string, Clip>();
+  if (clipIds.length) {
+    const { data: c } = await supabase.from("clips").select(CLIP_SELECT).in("id", clipIds);
+    ((c ?? []) as unknown as ClipRow[]).forEach((r) => clips.set(r.id, clipFromRow(r)));
+  }
+  return rows.map((r) => ({
+    id: r.id, type: r.type, body: r.body, ago: ago(r.created_at), unread: !r.read_at,
+    actor: r.actor ? creatorFromProfile(r.actor) : undefined,
+    clip: r.clip_id ? clips.get(r.clip_id) : undefined,
+  }));
+}
+
+export async function markNotificationsRead(userId: string) {
+  if (!supabase) return;
+  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", userId).is("read_at", null);
+}
+
+// ------------------------------------------------------------------ reports
+
+export async function reportClip(clipId: string, reporterId: string, reason: string, details: string) {
+  if (!supabase) return;
+  const { error } = await supabase.from("reports").insert({ clip_id: clipId, reporter_id: reporterId, reason, details });
+  if (error && !error.message.includes("duplicate")) throw new Error(error.message);
+}
+
+// ------------------------------------------------------------------ creator studio
+
+export interface ClipStat { clipId: string; caption: string; views: number; avgWatch: number; watchThrough: number; likes: number; comments: number; shares: number; saves: number }
+
+export async function fetchStudio(): Promise<{ clips: ClipStat[]; daily: { day: string; views: number; completions: number }[]; hourly: { hour: number; views: number }[] } | null> {
+  if (!supabase) return null;
+  const [c, d, h] = await Promise.all([
+    supabase.rpc("creator_clip_stats"),
+    supabase.rpc("creator_daily_views", { p_days: 30 }),
+    supabase.rpc("creator_views_by_hour", { p_tz: "Asia/Manila" }),
+  ]);
+  type Raw = { clip_id: string; caption: string; views: number; avg_watch_seconds: number; watch_through_rate: number; likes: number; comments: number; shares: number; saves: number };
+  return {
+    clips: ((c.data ?? []) as Raw[]).map((r) => ({
+      clipId: r.clip_id, caption: r.caption, views: Number(r.views), avgWatch: Number(r.avg_watch_seconds ?? 0),
+      watchThrough: Number(r.watch_through_rate ?? 0), likes: r.likes, comments: r.comments, shares: r.shares, saves: r.saves,
+    })),
+    daily: ((d.data ?? []) as { day: string; views: number; completions: number }[]).map((x) => ({ day: x.day, views: Number(x.views), completions: Number(x.completions) })),
+    hourly: ((h.data ?? []) as { hour: number; views: number }[]).map((x) => ({ hour: x.hour, views: Number(x.views) })),
+  };
 }
