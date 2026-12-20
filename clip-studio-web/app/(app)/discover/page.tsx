@@ -18,6 +18,7 @@ type Scope = "top" | "clips" | "people" | "tags";
 const CATEGORIES: { id: string; label: string; words: string[] }[] = [
   { id: "all", label: "All", words: [] },
   { id: "trending", label: "Trending", words: [] },
+  { id: "funny", label: "Funny", words: ["funny", "#pets", "#cat", "#dog"] },
   { id: "dance", label: "Dance", words: ["dance", "challenge"] },
   { id: "food", label: "Food", words: ["food", "street food", "binondo"] },
   { id: "travel", label: "Travel", words: ["launion", "surf", "sunset", "manila", "city"] },

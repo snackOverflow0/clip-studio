@@ -64,12 +64,27 @@ export const creators: Creator[] = [
   { id: "u3", username: "minji_00", displayName: "Minji", bio: "Dance covers every Friday", followers: 230_500, following: 188, likes: 3_400_000, hue: 200 },
   { id: "u4", username: "clea.mnl", displayName: "Clea", bio: "Manila food and city walks 🌆", followers: 51_900, following: 402, likes: 640_000, hue: 30 },
   { id: "u5", username: "launion.surf", displayName: "La Union Surf", verified: true, bio: "Waves of San Juan, La Union 🌊", followers: 19_300, following: 95, likes: 210_000, hue: 170 },
+  { id: "u7", username: "pawsome.ph", displayName: "Pawsome PH", bio: "Pets being ridiculous, daily 🐶🐱 Clips via Pexels", followers: 412_000, following: 58, likes: 5_900_000, hue: 15 },
   { id: "u6", username: "chris.codes", displayName: "Christopher", bio: "Building Clip Studio 👨‍💻", followers: 1_204, following: 220, likes: 9_800, hue: 220 },
 ];
 
 export const me = creators[5];
 
+// Funny pet clips from Pexels (free to use under the Pexels license), trimmed and stored
+// in public/samples/funny with a cover frame each.
+const funny = (id: string, n: number, caption: string, sound: string, seconds: number, likes: number, views: number, hue: number, date: string): Clip => ({
+  id: `f${n}`, creatorId: "u7", videoUrl: `/samples/funny/${id}.mp4`, posterUrl: `/samples/funny/${id}.jpg`, caption, sound,
+  durationSeconds: seconds, likes, comments: Math.round(likes / 42), saves: Math.round(likes / 9), shares: Math.round(likes / 20), views, createdAt: date, hue,
+});
+
 export const clips: Clip[] = [
+  funny("4838262", 1, "Spa day? He did NOT agree to the shower cap 😂 #funny #dogsoftiktok #pets #fyp", "original sound - pawsome.ph", 21, 512_300, 4_800_000, 330, "2026-12-19"),
+  funny("4838317", 2, "Free kisses, no refunds 💋🐶 #frenchie #funny #pets", "Love Song - Lofi Pets", 16, 288_900, 2_100_000, 355, "2026-12-19"),
+  funny("7515918", 3, "Too cool for the beach 😎🌴 #dog #funny #vacation", "Summer Vibes - Pawsome Mix", 13, 176_400, 1_300_000, 210, "2026-12-18"),
+  funny("15769301", 4, "Peekaboo... I see you 👀 #cat #funny #catsoftiktok", "original sound - pawsome.ph", 5, 402_700, 3_600_000, 30, "2026-12-18"),
+  funny("20493517", 5, "Dressed for the interview. Didn't get the job. 👔🐱 #cat #funny #fyp", "Office Hours - Lofi Beats", 9, 233_100, 1_900_000, 20, "2026-12-17"),
+  funny("19224529", 6, "Hello? Is this the food delivery? 🐾 #cat #window #funny", "original sound - pawsome.ph", 11, 98_800, 740_000, 200, "2026-12-16"),
+  funny("10914655", 7, "Before vs after the bath 🛁 he's so offended #poodle #funny #pets", "Bath Time Blues - Pawsome", 15, 154_200, 1_100_000, 25, "2026-12-15"),
   { id: "c1", creatorId: "u1", videoUrl: "/samples/clip1.mp4", caption: "Create. Edit. Share. ✨ #ClipStudio #GoodVibes #fyp", sound: "original sound - ClipStudio", durationSeconds: 10, likes: 248_700, comments: 4_321, saves: 67_200, shares: 12_900, views: 2_400_000, createdAt: "2026-11-28", hue: 340 },
   { id: "c2", creatorId: "u5", videoUrl: "/samples/clip2.mp4", caption: "Sunset session in San Juan 🌅 #LaUnion #surf #weekend", sound: "Golden Hour - Lofi Beats", durationSeconds: 10, likes: 18_400, comments: 312, saves: 2_100, shares: 880, views: 140_200, location: "San Juan, La Union", createdAt: "2026-11-27", hue: 20 },
   { id: "c3", creatorId: "u3", videoUrl: "/samples/clip3.mp4", caption: "New dance challenge, try it! 💃 #dance #challenge #fyp", sound: "Dance Floor - Minji Remix", durationSeconds: 10, likes: 96_300, comments: 2_840, saves: 11_400, shares: 6_200, views: 980_000, effect: "Sparkles", createdAt: "2026-11-27", hue: 270 },
@@ -79,6 +94,12 @@ export const clips: Clip[] = [
 ];
 
 export const comments: Comment[] = [
+  { id: "fm1", clipId: "f1", userId: "u2", body: "the side eye 😭😭", likes: 8_204, ago: "1h", replies: 31 },
+  { id: "fm2", clipId: "f1", userId: "u4", body: "He's planning his revenge", likes: 5_120, ago: "2h", replies: 9 },
+  { id: "fm3", clipId: "f1", userId: "u3", body: "Need that shower cap for myself 🩷", likes: 1_330, ago: "4h" },
+  { id: "fm4", clipId: "f2", userId: "u6", body: "Where do I line up 🙋", likes: 2_480, ago: "3h", replies: 4 },
+  { id: "fm5", clipId: "f4", userId: "u5", body: "Peekaboo champion 2026", likes: 3_010, ago: "6h" },
+  { id: "fm6", clipId: "f5", userId: "u2", body: "Hired. Start Monday.", likes: 6_640, ago: "5h", replies: 12 },
   { id: "m1", clipId: "c1", userId: "u2", body: "This is so good! 🔥", likes: 1_204, ago: "2h", replies: 12 },
   { id: "m2", clipId: "c1", userId: "u3", body: "Love the vibes! 💕", likes: 842, ago: "3h", replies: 4 },
   { id: "m3", clipId: "c1", userId: "u4", body: "Can you do a tutorial? 🙏", likes: 530, ago: "5h" },
