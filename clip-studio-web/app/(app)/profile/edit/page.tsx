@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/lib/auth";
@@ -18,9 +18,12 @@ export default function EditProfilePage() {
   const [error, setError] = useState("");
   const usernameOk = /^[a-z0-9_.]{3,24}$/.test(form.username);
 
-  useEffect(() => {
-    if (user) setForm({ displayName: user.displayName, username: user.username, bio: user.bio });
-  }, [user]);
+  // When the real profile arrives (after sign-in loads), fill the form with it.
+  const [filledFor, setFilledFor] = useState(user);
+  if (user && user !== filledFor) {
+    setFilledFor(user);
+    setForm({ displayName: user.displayName, username: user.username, bio: user.bio });
+  }
 
   const save = async () => {
     if (!usernameOk) return;

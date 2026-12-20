@@ -44,10 +44,14 @@ export default function AuthModal() {
   const [birth, setBirth] = useState({ m: "", d: "", y: "" });
   const [username, setUsername] = useState("");
 
-  useEffect(() => {
+  // Start each view of the modal clean (adjusting state while rendering, as React suggests,
+  // instead of an effect that renders twice).
+  const [shownModal, setShownModal] = useState(modal);
+  if (shownModal !== modal) {
+    setShownModal(modal);
     setError(""); setNotice(""); setBusy(false);
     if (modal === "signup") setStep(0);
-  }, [modal]);
+  }
 
   useEffect(() => {
     if (!modal) return;
