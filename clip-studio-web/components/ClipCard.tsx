@@ -35,9 +35,9 @@ interface Props {
 
 // One clip in the feed.
 // Phones: the video fills the screen, the action column floats over it on the right.
-// Computers: the clip plays on a rounded "stage" whose background is a blurred, live copy of
-// the frame (so wide and tall videos both sit well), with the action column beside the
-// video and a player bar (seek, time, speed, volume, full screen) along its bottom edge.
+// Computers: the clip fills a rounded "stage" edge to edge (cropped to fit, like TikTok), with
+// the action column on the right and a player bar (seek, time, speed, volume, full screen)
+// along its bottom edge.
 export default function ClipCard({
   clip, active, muted, volume, speed, liked, saved, following, isOwn = false,
   onToggleMute, onVolume, onSpeed, onLike, onSave, onFollow, onOpenComments, onOpenShare,
@@ -45,7 +45,6 @@ export default function ClipCard({
   const creator = clip.creator ?? creatorById(clip.creatorId);
   const video = useRef<HTMLVideoElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const ambient = useRef<HTMLCanvasElement>(null);
   const lastTap = useRef(0);
   const tapTimer = useRef(0);
   const [paused, setPaused] = useState(false);
@@ -73,22 +72,6 @@ export default function ClipCard({
     v.volume = volume;
     v.playbackRate = speed;
   }, [muted, volume, speed]);
-
-  // Ambient backdrop: copy the current frame into a tiny canvas a few times a second.
-  // CSS blurs and dims it, so the stage glows with the clip's own colours.
-  useEffect(() => {
-    if (!active) return;
-    const v = video.current;
-    const c = ambient.current;
-    const ctx = c?.getContext("2d");
-    if (!v || !c || !ctx) return;
-    const paint = () => { if (v.readyState >= 2) ctx.drawImage(v, 0, 0, c.width, c.height); };
-    paint();
-    v.addEventListener("loadeddata", paint);
-    v.addEventListener("seeked", paint);
-    const id = window.setInterval(() => { if (!v.paused) paint(); }, 350);
-    return () => { window.clearInterval(id); v.removeEventListener("loadeddata", paint); v.removeEventListener("seeked", paint); };
-  }, [active]);
 
   const togglePlay = () => {
     const v = video.current;
@@ -158,19 +141,9 @@ export default function ClipCard({
     // Clips above and below the one on screen are inert, so Tab and screen readers stay on the
     // clip you're watching instead of walking through every clip in the feed.
     <article inert={!active} className="relative h-full w-full bg-black lg:bg-transparent lg:px-4 lg:py-4" aria-label={`Clip by @${creator.username}`}>
-      <div ref={stage} className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black lg:gap-4 lg:rounded-2xl">
-        {/* Stage backdrop: the clip's gradient, then the blurred live frame on top of it */}
-        <div
-          aria-hidden
-          className="absolute inset-0 hidden lg:block"
-          style={{ background: `radial-gradient(120% 90% at 50% 40%, hsl(${clip.hue} 45% 22%), hsl(${(clip.hue + 50) % 360} 40% 6%))` }}
-        />
-        <canvas ref={ambient} width={18} height={32} aria-hidden
-          className="pointer-events-none absolute inset-[-8%] hidden h-[116%] w-[116%] scale-110 opacity-60 blur-[70px] saturate-150 lg:block" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 hidden bg-black/35 lg:block" />
-
-        {/* The video itself: full screen on phones, a 9:16 frame on the stage on computers */}
-        <div className="group/video absolute inset-0 overflow-hidden lg:relative lg:inset-auto lg:aspect-[9/16] lg:h-full lg:max-w-[calc(100%-6rem)] lg:rounded-xl lg:shadow-[0_0_80px_rgba(0,0,0,0.45)]">
+      <div ref={stage} className="relative h-full w-full overflow-hidden bg-black lg:rounded-2xl">
+        {/* The video fills the screen on phones and the whole stage on computers (cropped to fit, like TikTok) */}
+        <div className="group/video absolute inset-0 overflow-hidden">
           <div className="absolute inset-0" style={{ background: `linear-gradient(160deg, hsl(${clip.hue} 60% 30%), hsl(${(clip.hue + 50) % 360} 55% 12%))` }} />
           <video
             ref={video}
@@ -241,8 +214,8 @@ export default function ClipCard({
           <span className="sr-only" aria-live="off">{clock(time)} of {clock(duration)}</span>
         </div>
 
-        {/* Action column: over the video on phones, beside it on the stage on computers */}
-        <div className="absolute bottom-28 right-2.5 z-20 flex flex-col items-center gap-4 text-white lg:relative lg:bottom-auto lg:right-auto lg:mb-6 lg:gap-3 lg:self-end">
+        {/* Action column: over the video, on the right */}
+        <div className="absolute bottom-28 right-2.5 z-20 flex flex-col items-center gap-4 text-white lg:bottom-16 lg:right-24 lg:gap-3">
           <div className="relative mb-2">
             <Link href={`/u/${creator.username}`} aria-label={`@${creator.username}`}>
               <Avatar user={creator} size={46} ring />
@@ -283,7 +256,7 @@ function RailButton({
 }: { children: React.ReactNode; label: string; count: string; onClick: () => void; active?: boolean; bounceKey?: number }) {
   return (
     <button onClick={onClick} aria-label={label} aria-pressed={active} className="group flex flex-col items-center gap-0.5 drop-shadow-md">
-      <span key={bounceKey} className={`lg:grid lg:size-12 lg:place-items-center lg:rounded-full lg:bg-white/12 lg:backdrop-blur-md lg:drop-shadow-none lg:transition-colors lg:group-hover:bg-white/20 ${bounceKey ? "like-bounce" : ""}`}>{children}</span>
+      <span key={bounceKey} className={`lg:grid lg:size-12 lg:place-items-center lg:rounded-full lg:bg-black/30 lg:backdrop-blur-md lg:drop-shadow-none lg:transition-colors lg:group-hover:bg-black/45 ${bounceKey ? "like-bounce" : ""}`}>{children}</span>
       <span className="text-xs font-semibold">{count}</span>
     </button>
   );
@@ -294,7 +267,7 @@ function CaptionBlock({ clip, following, isOwn, onFollow }: { clip: Clip; follow
   const [open, setOpen] = useState(false);
   const long = clip.caption.length > 70;
   return (
-    <div className="absolute bottom-20 left-3 right-20 z-20 text-white lg:bottom-14 lg:right-4">
+    <div className="absolute bottom-20 left-3 right-20 z-20 text-white lg:bottom-14 lg:left-5 lg:right-auto lg:max-w-[min(560px,55%)]">
       <div className="mb-2 flex flex-wrap gap-1.5 text-[11px] font-semibold">
         {clip.location && (
           <span className="inline-flex items-center gap-1 rounded-md bg-black/35 px-2 py-1 backdrop-blur-sm"><MapPinIcon width={12} height={12} /> {clip.location}</span>
