@@ -26,6 +26,8 @@ export default function LivePage() {
   const [ended, setEnded] = useState(false);
   const [title, setTitle] = useState("");
   const counter = useRef(0);
+  const heartCount = useRef(0);
+  const [totalHearts, setTotalHearts] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,6 +50,7 @@ export default function LivePage() {
 
   const addHeart = () => {
     const id = ++counter.current;
+    heartCount.current++;
     setHearts((h) => [...h.slice(-20), { id, drift: Math.round(Math.random() * 60 - 30), hue: [356, 340, 10, 320][id % 4] }]);
     window.setTimeout(() => setHearts((h) => h.filter((x) => x.id !== id)), 2600);
   };
@@ -77,6 +80,7 @@ export default function LivePage() {
   const end = () => {
     setLive(false);
     setEnded(true);
+    setTotalHearts(heartCount.current);
     stream.current?.getTracks().forEach((t) => t.stop());
   };
 
@@ -97,7 +101,7 @@ export default function LivePage() {
           <p className="mt-2 text-4xl font-bold tabular-nums">{mm}:{ss}</p>
           <div className="mt-6 grid grid-cols-3 gap-4">
             <div><p className="text-xl font-bold">{compact(viewers * 3)}</p><p className="text-xs text-white/60">Viewers</p></div>
-            <div><p className="text-xl font-bold">{compact(counter.current * 4)}</p><p className="text-xs text-white/60">Hearts</p></div>
+            <div><p className="text-xl font-bold">{compact(totalHearts)}</p><p className="text-xs text-white/60">Hearts</p></div>
             <div><p className="text-xl font-bold">{msgs.length + 12}</p><p className="text-xs text-white/60">Comments</p></div>
           </div>
           <button onClick={() => router.push("/")} className="coral-gradient mt-8 rounded-full px-8 py-3 text-sm font-semibold">Done</button>
