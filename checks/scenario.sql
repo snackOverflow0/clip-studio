@@ -77,3 +77,12 @@ do $$ begin perform public.finish_duel((select id from public.duels where code =
 exception when others then if sqlerrm <> 'Not your duel' then raise; end if; end $$;
 reset role;
 select host_hits, guest_hits, winner_id = '22222222-2222-2222-2222-222222222222' as bob_won from public.duels where code = 'ZAPZAP';
+
+-- Comment likes: bob likes alice's comment, count goes 0 -> 1 -> 0.
+set role authenticated;
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false);
+insert into public.comment_likes (user_id, comment_id) select '22222222-2222-2222-2222-222222222222', id from public.comments limit 1;
+reset role;
+select like_count as after_like from public.comments where id = (select comment_id from public.comment_likes limit 1);
+delete from public.comment_likes;
+select max(like_count) as after_unlike from public.comments;
