@@ -39,7 +39,7 @@ export default function InboxPage() {
 
   return (
     <>
-      <PageHeader title="Inbox" right={<button onClick={() => setRead(true)} className="text-xs font-semibold text-coral">Read all</button>} />
+      <PageHeader title="Inbox" right={<button onClick={() => setRead(true)} className="text-xs font-semibold text-coral-ink">Read all</button>} />
       <div className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto px-4 py-3">
         {FILTERS.map((f) => (
           <button key={f.id} onClick={() => setFilter(f.id)}
@@ -64,7 +64,7 @@ export default function InboxPage() {
                   ) : (
                     <Link href={`/u/${actor.username}`}><Avatar user={actor} size={44} /></Link>
                   )}
-                  <span className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full border-2 border-bg bg-coral text-white">
+                  <span className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full border-2 border-bg bg-coral-fill text-white">
                     <Badge width={10} height={10} filled strokeWidth={0} />
                   </span>
                 </div>
@@ -75,12 +75,12 @@ export default function InboxPage() {
                   <span className="text-xs text-muted"> · {n.ago}</span>
                 </p>
                 {n.type === "clip_removed" && clip ? (
-                  <Link href={`/appeal/${clip.id}`} className="rounded-lg bg-coral px-3 py-1.5 text-xs font-semibold text-white">Appeal</Link>
+                  <Link href={`/appeal/${clip.id}`} className="rounded-lg bg-coral-fill px-3 py-1.5 text-xs font-semibold text-white">Appeal</Link>
                 ) : clip ? (
                   <Link href={`/clip/${clip.id}`} className="block h-14 w-11 shrink-0 rounded-md"
                     style={{ background: `linear-gradient(160deg, hsl(${clip.hue} 60% 45%), hsl(${(clip.hue + 50) % 360} 55% 18%))` }} aria-label="Open clip" />
                 ) : n.type === "follow" ? (
-                  <button className="rounded-lg bg-coral px-3 py-1.5 text-xs font-semibold text-white">Follow back</button>
+                  <button className="rounded-lg bg-coral-fill px-3 py-1.5 text-xs font-semibold text-white">Follow back</button>
                 ) : null}
               </li>
             );

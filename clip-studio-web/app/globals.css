@@ -11,6 +11,12 @@
   --dark-gray: #292d35;    /* Dark Gray */
   --light-gray: #c7cbd1;   /* Light Gray */
 
+  /* Accessible coral for words. Brand coral (#ff5b64) is 3:1 on white, fine for icons and
+     shapes but too light for text, so text uses these (4.5:1 or more on the page colours). */
+  --coral-fill: #d6283a;   /* buttons and badges with white text */
+  --coral-fill-hover: #c8243a;
+  --coral-ink: #d6283a;    /* coral text on light backgrounds */
+
   /* Light theme */
   --bg: #ffffff;
   --surface: #f4f5f7;
@@ -27,11 +33,15 @@
   --fg: #ffffff;
   --muted: #9aa0aa;
   --line: rgba(255, 255, 255, 0.08);
+  --coral-ink: #ff7a81;    /* coral text on dark backgrounds */
 }
 
 @theme inline {
   --color-coral: var(--coral);
   --color-coral-soft: var(--coral-soft);
+  --color-coral-fill: var(--coral-fill);
+  --color-coral-fill-hover: var(--coral-fill-hover);
+  --color-coral-ink: var(--coral-ink);
   --color-charcoal: var(--charcoal);
   --color-dark-gray: var(--dark-gray);
   --color-light-gray: var(--light-gray);

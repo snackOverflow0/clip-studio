@@ -153,7 +153,7 @@ export default function AuthModal() {
 
           {notice ? (
             <div className="mt-8 rounded-2xl bg-surface p-5 text-center text-sm leading-6">
-              <MailIcon width={28} height={28} className="mx-auto mb-2 text-coral" />
+              <MailIcon width={28} height={28} className="mx-auto mb-2 text-coral-ink" />
               {notice}
             </div>
           ) : (
@@ -235,7 +235,7 @@ export default function AuthModal() {
                 </form>
               )}
 
-              {error && <p role="alert" className="mt-4 rounded-xl bg-coral/10 px-4 py-3 text-sm text-coral">{error}</p>}
+              {error && <p role="alert" className="mt-4 rounded-xl bg-coral/10 px-4 py-3 text-sm text-coral-ink">{error}</p>}
               {!supabase && <p className="mt-4 rounded-xl bg-surface px-4 py-3 text-xs text-muted">Demo mode: sign-in starts working once the Supabase keys are added to the site.</p>}
             </div>
           )}
@@ -247,9 +247,9 @@ export default function AuthModal() {
 
         <div className="border-t border-line py-4 text-center text-sm">
           {isSignup ? (
-            <>Already have an account? <button onClick={() => go("methods")} className="font-semibold text-coral">Log in</button></>
+            <>Already have an account? <button onClick={() => go("methods")} className="font-semibold text-coral-ink">Log in</button></>
           ) : (
-            <>Don&apos;t have an account? <button onClick={() => go("signup")} className="font-semibold text-coral">Sign up</button></>
+            <>Don&apos;t have an account? <button onClick={() => go("signup")} className="font-semibold text-coral-ink">Sign up</button></>
           )}
         </div>
       </div>

@@ -65,7 +65,7 @@ export default function DesktopSidebar() {
 
   const rowCls = (active: boolean) =>
     `flex h-11 w-full items-center gap-3 rounded-lg text-[17px] font-semibold transition-colors ${collapsed ? "justify-center px-0" : "px-3"} ${
-      active ? "text-coral" : "text-fg hover:bg-surface"
+      active ? "text-coral-ink" : "text-fg hover:bg-surface"
     }`;
 
   const link = (n: Item) => {
@@ -137,11 +137,11 @@ export default function DesktopSidebar() {
       {!session && (
         <div className={`mt-4 ${collapsed ? "px-0" : "px-1"}`}>
           {collapsed ? (
-            <button onClick={() => openLogin()} aria-label="Log in" className="mx-auto grid size-11 place-items-center rounded-full bg-coral text-white hover:bg-[#ff4752]">
+            <button onClick={() => openLogin()} aria-label="Log in" className="mx-auto grid size-11 place-items-center rounded-full bg-coral-fill text-white hover:bg-coral-fill-hover">
               <UserIcon width={20} height={20} />
             </button>
           ) : (
-            <button onClick={() => openLogin()} className="h-11 w-full rounded-lg bg-coral text-[15px] font-bold text-white transition-colors hover:bg-[#ff4752]">Log in</button>
+            <button onClick={() => openLogin()} className="h-11 w-full rounded-lg bg-coral-fill text-[15px] font-bold text-white transition-colors hover:bg-coral-fill-hover">Log in</button>
           )}
         </div>
       )}

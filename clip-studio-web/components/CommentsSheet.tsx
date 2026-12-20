@@ -78,7 +78,7 @@ export default function CommentsSheet({
                   <p className="mt-1 text-xs text-muted">{c.ago} · <button className="font-semibold">Reply</button></p>
                 </div>
                 <button onClick={() => setLiked((l) => ({ ...l, [c.id]: !on }))} className="flex flex-col items-center text-muted" aria-label="Like comment">
-                  <HeartIcon width={16} height={16} filled={on} className={on ? "text-coral" : ""} />
+                  <HeartIcon width={16} height={16} filled={on} className={on ? "text-coral-ink" : ""} />
                   <span className="text-[11px]">{compact(c.likes + (on ? 1 : 0))}</span>
                 </button>
               </li>
@@ -86,7 +86,7 @@ export default function CommentsSheet({
           })}
         </ul>
 
-        {error && <p className="px-5 pb-2 text-xs text-coral">{error}</p>}
+        {error && <p className="px-5 pb-2 text-xs text-coral-ink">{error}</p>}
         {closed ? null : session && user ? (
           <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 border-t border-line px-4 py-3 pb-[max(env(safe-area-inset-bottom),12px)]">
             <Avatar user={user} size={32} />
@@ -95,10 +95,10 @@ export default function CommentsSheet({
                 className="h-10 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
               <SmileIcon width={20} height={20} className="text-muted" />
             </div>
-            <button type="submit" disabled={!text.trim() || busy} className="text-sm font-bold text-coral disabled:opacity-40">Post</button>
+            <button type="submit" disabled={!text.trim() || busy} className="text-sm font-bold text-coral-ink disabled:opacity-40">Post</button>
           </form>
         ) : (
-          <button onClick={() => requireAuth(() => {})} className="border-t border-line px-5 py-4 text-left text-sm font-semibold text-coral pb-[max(env(safe-area-inset-bottom),16px)]">
+          <button onClick={() => requireAuth(() => {})} className="border-t border-line px-5 py-4 text-left text-sm font-semibold text-coral-ink pb-[max(env(safe-area-inset-bottom),16px)]">
             Log in to comment
           </button>
         )}

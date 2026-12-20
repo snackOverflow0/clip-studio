@@ -57,7 +57,7 @@ export default function ModerationView() {
                   <p className="text-sm font-semibold">@{creator.username}</p>
                   <p className="line-clamp-2 text-xs text-muted">{clip.caption}</p>
                   <div className="mt-2 flex flex-wrap gap-1">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-coral/15 px-2 py-0.5 text-[11px] font-semibold text-coral"><FlagIcon width={11} height={11} /> {reports.length} report{reports.length > 1 ? "s" : ""}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-coral/15 px-2 py-0.5 text-[11px] font-semibold text-coral-ink"><FlagIcon width={11} height={11} /> {reports.length} report{reports.length > 1 ? "s" : ""}</span>
                     {reasons.map((r) => <span key={r} className="rounded-full bg-bg px-2 py-0.5 text-[11px]">{REASON_LABEL[r]}</span>)}
                   </div>
                 </div>
@@ -106,9 +106,9 @@ export default function ModerationView() {
               return (
                 <article key={clipId} className="rounded-2xl bg-surface p-4">
                   <button onClick={() => setOpen(open === clipId ? null : clipId)} className="flex w-full items-center gap-2 text-left">
-                    <ShieldIcon width={18} height={18} className="text-coral" />
+                    <ShieldIcon width={18} height={18} className="text-coral-ink" />
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold">{clip.caption}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${status === "removed" ? "bg-coral/15 text-coral" : "bg-emerald-500/15 text-emerald-500"}`}>{status}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${status === "removed" ? "bg-coral/15 text-coral-ink" : "bg-emerald-500/15 text-emerald-500"}`}>{status}</span>
                   </button>
                   {open === clipId && (
                     <ol className="mt-3 space-y-2 border-l-2 border-line pl-4">

@@ -78,7 +78,7 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
           <div className="mt-4 flex w-full max-w-xs gap-2 lg:order-last lg:mt-4 lg:max-w-none">
             {isMe ? (
               <>
-                <Link href="/profile/edit" className="flex-1 rounded-lg bg-coral px-6 py-2 text-center text-[15px] font-semibold text-white hover:bg-[#ff4752] lg:flex-none">Edit profile</Link>
+                <Link href="/profile/edit" className="flex-1 rounded-lg bg-coral-fill px-6 py-2 text-center text-[15px] font-semibold text-white hover:bg-coral-fill-hover lg:flex-none">Edit profile</Link>
                 <Link href="/studio" className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-surface px-4 py-2 text-[15px] font-semibold hover:bg-surface-2 lg:flex-none">
                   <ChartIcon width={18} height={18} /> Creator Studio
                 </Link>
@@ -88,7 +88,7 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
               <>
                 <button
                   onClick={toggleFollow}
-                  className={`flex-1 rounded-lg px-8 py-2 text-[15px] font-semibold lg:flex-none ${following ? "bg-surface hover:bg-surface-2" : "bg-coral text-white hover:bg-[#ff4752]"}`}
+                  className={`flex-1 rounded-lg px-8 py-2 text-[15px] font-semibold lg:flex-none ${following ? "bg-surface hover:bg-surface-2" : "bg-coral-fill text-white hover:bg-coral-fill-hover"}`}
                 >
                   {following ? "Following" : "Follow"}
                 </button>
@@ -110,7 +110,7 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
             ))}
           </dl>
           {user.bio && <p className="mt-3 max-w-md whitespace-pre-line text-[15px]">{user.bio}</p>}
-          {copied && <p className="mt-2 text-xs font-semibold text-coral lg:hidden" aria-hidden>Link copied</p>}
+          {copied && <p className="mt-2 text-xs font-semibold text-coral-ink lg:hidden" aria-hidden>Link copied</p>}
         </div>
       </section>
 

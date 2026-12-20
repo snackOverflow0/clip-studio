@@ -53,7 +53,7 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
             onClick={() => setStep("report")}
             className="mt-6 flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left text-sm font-medium"
           >
-            <FlagIcon width={18} height={18} className="text-coral" /> Report this clip
+            <FlagIcon width={18} height={18} className="text-coral-ink" /> Report this clip
           </button>
         </div>
       )}
@@ -63,7 +63,7 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
           <p className="text-sm text-muted">Why are you reporting this clip? Reports are anonymous to the creator.</p>
           <div className="mt-3 space-y-1">
             {REASONS.map((r) => (
-              <label key={r.id} className={`flex cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-sm ${reason === r.id ? "bg-coral/10 text-coral" : "hover:bg-surface"}`}>
+              <label key={r.id} className={`flex cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 text-sm ${reason === r.id ? "bg-coral/10 text-coral-ink" : "hover:bg-surface"}`}>
                 {r.label}
                 <input type="radio" name="reason" value={r.id} checked={reason === r.id} onChange={() => setReason(r.id)} className="accent-[#ff5b64]" />
               </label>
@@ -88,7 +88,7 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
 
       {step === "done" && (
         <div className="px-5 pb-8 text-center">
-          <span className="mx-auto grid size-14 place-items-center rounded-full bg-coral/10 text-coral"><CheckIcon width={28} height={28} /></span>
+          <span className="mx-auto grid size-14 place-items-center rounded-full bg-coral/10 text-coral-ink"><CheckIcon width={28} height={28} /></span>
           <p className="mt-3 text-sm text-muted">A moderator will review this clip. You&apos;ll get a notification when there&apos;s a decision.</p>
           <button onClick={close} className="mt-5 h-11 w-full rounded-full bg-surface text-sm font-semibold">Done</button>
         </div>

@@ -46,7 +46,7 @@ export default function ClipTile({
           className="h-full w-full object-cover"
           aria-hidden
         />
-        {badge && <span className="absolute left-2 top-2 rounded bg-coral px-1.5 py-0.5 text-[11px] font-bold text-white">{badge}</span>}
+        {badge && <span className="absolute left-2 top-2 rounded bg-coral-fill px-1.5 py-0.5 text-[11px] font-bold text-white">{badge}</span>}
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/70 to-transparent p-2 pt-6 text-[12px] font-semibold text-white">
           <span className="inline-flex items-center gap-1"><PlayIcon width={12} height={12} /> {compact(clip.views)}</span>
           {label && <span className="truncate">{label}</span>}

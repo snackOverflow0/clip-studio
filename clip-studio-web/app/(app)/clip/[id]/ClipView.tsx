@@ -52,7 +52,7 @@ export default function ClipView() {
         <div>
           <p className="font-semibold">This clip isn&apos;t available</p>
           <p className="mt-1 text-sm text-muted">It may have been removed.</p>
-          <Link href="/" className="mt-4 inline-block text-sm font-semibold text-coral">Back to the feed</Link>
+          <Link href="/" className="mt-4 inline-block text-sm font-semibold text-coral-ink">Back to the feed</Link>
         </div>
       </main>
     );

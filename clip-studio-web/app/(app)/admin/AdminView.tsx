@@ -72,7 +72,7 @@ export default function AdminView() {
                       <option value="admin">Admin</option>
                     </select>
                     <button onClick={() => setSuspended((s) => ({ ...s, [u.id]: !off }))}
-                      className={`h-8 rounded-lg px-2.5 text-xs font-semibold ${off ? "bg-emerald-500/15 text-emerald-500" : "bg-coral/15 text-coral"}`}>
+                      className={`h-8 rounded-lg px-2.5 text-xs font-semibold ${off ? "bg-emerald-500/15 text-emerald-500" : "bg-coral/15 text-coral-ink"}`}>
                       {off ? "Restore" : "Suspend"}
                     </button>
                   </li>
@@ -137,6 +137,6 @@ export default function AdminView() {
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={`rounded-full px-2.5 py-1 font-medium ${on ? "bg-coral/15 text-coral" : "bg-bg text-muted line-through"}`}>{children}</button>
+    <button onClick={onClick} className={`rounded-full px-2.5 py-1 font-medium ${on ? "bg-coral/15 text-coral-ink" : "bg-bg text-muted line-through"}`}>{children}</button>
   );
 }

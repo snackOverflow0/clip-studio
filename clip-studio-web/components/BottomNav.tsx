@@ -16,7 +16,7 @@ export default function BottomNav({ overlay = false }: { overlay?: boolean }) {
   const item = (href: string, label: string, Icon: typeof HomeIcon, needsAuth = false) => {
     const active = href === "/" ? path === "/" : path.startsWith(href);
     const cls = `relative flex flex-1 flex-col items-center gap-0.5 pt-2 text-[10px] font-medium transition ${
-      active ? (overlay ? "text-white" : "text-coral") : overlay ? "text-white/65" : "text-muted"
+      active ? (overlay ? "text-white" : "text-coral-ink") : overlay ? "text-white/65" : "text-muted"
     }`;
     const inner = (
       <>

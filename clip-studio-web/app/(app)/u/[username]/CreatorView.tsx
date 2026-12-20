@@ -38,7 +38,7 @@ export default function CreatorView() {
       ) : (
         <main className="flex-1 px-8 py-16 text-center">
           <p className="font-semibold">This account doesn&apos;t exist</p>
-          <Link href="/discover" className="mt-3 inline-block text-sm font-semibold text-coral">Search for people</Link>
+          <Link href="/discover" className="mt-3 inline-block text-sm font-semibold text-coral-ink">Search for people</Link>
         </main>
       )}
       <BottomNav />

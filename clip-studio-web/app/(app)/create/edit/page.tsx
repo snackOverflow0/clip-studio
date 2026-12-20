@@ -238,7 +238,7 @@ export default function EditPage() {
             ["effects", SparklesIcon, "Effects"], ["filters", FilterIcon, "Filters"],
           ] as const).map(([id, Icon, label]) => (
             <button key={id} onClick={() => setTool(tool === id ? null : id)}
-              className={`flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] font-medium ${tool === id ? "bg-coral/10 text-coral" : "bg-surface"}`}>
+              className={`flex flex-col items-center gap-1 rounded-xl py-2.5 text-[11px] font-medium ${tool === id ? "bg-coral/10 text-coral-ink" : "bg-surface"}`}>
               <Icon width={20} height={20} /> {label}
             </button>
           ))}
@@ -252,7 +252,7 @@ export default function EditPage() {
             <div className="flex gap-2">
               <input value={textInput} onChange={(e) => setTextInput(e.target.value)} maxLength={60} placeholder="Type something"
                 className="h-10 flex-1 rounded-lg bg-bg px-3 text-sm outline-none" onKeyDown={(e) => e.key === "Enter" && addText()} />
-              <button onClick={addText} disabled={!textInput.trim()} className="rounded-lg bg-coral px-4 text-sm font-semibold text-white disabled:opacity-40">Add</button>
+              <button onClick={addText} disabled={!textInput.trim()} className="rounded-lg bg-coral-fill px-4 text-sm font-semibold text-white disabled:opacity-40">Add</button>
             </div>
             <div className="mt-2 flex gap-2">
               {TEXT_COLORS.map((c) => (
@@ -271,7 +271,7 @@ export default function EditPage() {
           <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
             {OVERLAYS.map((o) => (
               <button key={o.slug} onClick={() => commit({ ...layers, overlay: o.slug })}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm ${layers.overlay === o.slug ? "bg-coral text-white" : "bg-surface"}`}>{o.name}</button>
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm ${layers.overlay === o.slug ? "bg-coral-fill text-white" : "bg-surface"}`}>{o.name}</button>
             ))}
           </div>
         )}
@@ -305,7 +305,7 @@ export default function EditPage() {
               >
                 <span className="coral-gradient grid size-10 place-items-center rounded-lg text-white"><MusicIcon width={18} height={18} /></span>
                 <span className="flex-1">{s ?? "No music (original sound)"}</span>
-                {draft.sound === s && <CheckIcon width={18} height={18} className="text-coral" />}
+                {draft.sound === s && <CheckIcon width={18} height={18} className="text-coral-ink" />}
               </button>
             </li>
           ))}

@@ -31,7 +31,7 @@ export default function AppealView() {
       <PageHeader title="Appeal a decision" back />
       <main className="no-scrollbar flex-1 overflow-y-auto px-4 py-5">
         <div className="rounded-2xl bg-surface p-4">
-          <p className="flex items-center gap-2 text-sm font-semibold"><ShieldIcon width={18} height={18} className="text-coral" /> Your clip was removed</p>
+          <p className="flex items-center gap-2 text-sm font-semibold"><ShieldIcon width={18} height={18} className="text-coral-ink" /> Your clip was removed</p>
           <p className="mt-1 line-clamp-2 text-xs text-muted">{clip.caption}</p>
           <p className="mt-3 text-sm"><span className="font-semibold">Reason:</span> {removal.note}</p>
           <p className="text-xs text-muted">{when(removal.at)}</p>

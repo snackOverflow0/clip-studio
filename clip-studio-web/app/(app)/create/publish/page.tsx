@@ -201,8 +201,8 @@ export default function PublishPage() {
 
         <div className="mt-5 rounded-2xl bg-surface p-4">
           <div className="flex items-center justify-between">
-            <p className="flex items-center gap-2 text-sm font-semibold"><SparklesIcon width={18} height={18} className="text-coral" /> AI suggestions</p>
-            <button onClick={suggest} disabled={suggesting} className="rounded-full bg-coral px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
+            <p className="flex items-center gap-2 text-sm font-semibold"><SparklesIcon width={18} height={18} className="text-coral-ink" /> AI suggestions</p>
+            <button onClick={suggest} disabled={suggesting} className="rounded-full bg-coral-fill px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
               {suggesting ? "Thinking…" : ideas ? "Refresh" : "Suggest"}
             </button>
           </div>
@@ -217,7 +217,7 @@ export default function PublishPage() {
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {ideas.hashtags.map((t) => (
-                  <button key={t} onClick={() => addTag(t)} className="rounded-full border border-coral/40 px-2.5 py-1 text-xs font-medium text-coral">+ #{t}</button>
+                  <button key={t} onClick={() => addTag(t)} className="rounded-full border border-coral/40 px-2.5 py-1 text-xs font-medium text-coral-ink">+ #{t}</button>
                 ))}
               </div>
             </div>
@@ -235,7 +235,7 @@ export default function PublishPage() {
                 <input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={80} placeholder="e.g. San Juan, La Union" className="input" />
                 <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted">
                   <span>{locStatus === "finding" ? "Finding you…" : locStatus === "denied" ? "Location access is off, type a place instead." : locStatus === "found" ? "Found your location. Rename it if you like." : "Type a place or use your current location."}</span>
-                  <button onClick={findLocation} className="font-semibold text-coral">Use current</button>
+                  <button onClick={findLocation} className="font-semibold text-coral-ink">Use current</button>
                 </div>
               </div>
             )}
@@ -255,7 +255,7 @@ export default function PublishPage() {
           </div>
         ) : (
           <>
-            {postError && <p className="mb-2 text-center text-sm text-coral">{postError}</p>}
+            {postError && <p className="mb-2 text-center text-sm text-coral-ink">{postError}</p>}
             <button onClick={post} className="coral-gradient h-12 w-full rounded-full text-sm font-bold text-white">{hasSupabase && !session ? "Log in to post" : "Post"}</button>
           </>
         )}

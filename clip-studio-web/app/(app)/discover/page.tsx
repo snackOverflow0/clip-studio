@@ -124,7 +124,7 @@ function Explore({ initial }: { initial: string }) {
             <div className="mt-2 flex flex-wrap gap-2">
               {trendingTags.map((t) => (
                 <Link key={t.tag} href={`/tag/${t.tag.toLowerCase()}`} className="rounded-full bg-surface px-3 py-1.5 text-sm hover:bg-surface-2">
-                  <span className="font-semibold text-coral">#</span>{t.tag}
+                  <span className="font-semibold text-coral-ink">#</span>{t.tag}
                   <span className="ml-1.5 text-xs text-muted">{compact(t.clips)}</span>
                 </Link>
               ))}
@@ -144,7 +144,7 @@ function Explore({ initial }: { initial: string }) {
                           <p className="flex items-center gap-1 font-semibold">{u.username} {u.verified && <VerifiedIcon />}</p>
                           <p className="text-xs text-muted">{u.displayName} · {compact(u.followers)} followers</p>
                         </div>
-                        <span className="rounded-full bg-coral px-4 py-1.5 text-xs font-semibold text-white">View</span>
+                        <span className="rounded-full bg-coral-fill px-4 py-1.5 text-xs font-semibold text-white">View</span>
                       </Link>
                     </li>
                   ))}
@@ -158,7 +158,7 @@ function Explore({ initial }: { initial: string }) {
                   {results.tags.map((t) => (
                     <li key={t.tag}>
                       <Link href={`/tag/${t.tag.toLowerCase()}`} className="flex items-center gap-3">
-                        <span className="grid size-11 place-items-center rounded-full bg-surface text-lg font-bold text-coral">#</span>
+                        <span className="grid size-11 place-items-center rounded-full bg-surface text-lg font-bold text-coral-ink">#</span>
                         <div><p className="font-semibold">{t.tag}</p><p className="text-xs text-muted">{compact(t.clips)} clips</p></div>
                       </Link>
                     </li>

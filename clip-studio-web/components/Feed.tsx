@@ -227,7 +227,7 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
           {hasSupabase ? "No clips yet: showing samples. Upload the first one!" : "Demo mode: sample clips"}
         </p>
       )}
-      {error && <p className="absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full bg-coral px-3 py-1 text-xs text-white">{error}</p>}
+      {error && <p className="absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full bg-coral-fill px-3 py-1 text-xs text-white">{error}</p>}
 
       <div className="absolute inset-x-0 bottom-0 z-30">
         <BottomNav overlay />
