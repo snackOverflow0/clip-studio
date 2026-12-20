@@ -10,9 +10,11 @@ import { compact } from "@/lib/format";
 
 // Comments: a bottom sheet on phones, a panel on the right on computers.
 // `live` means the clip is real (from Supabase), so comments load from and post to the database.
+// `docked` (computers, on the feed) puts the panel beside the player instead of over it,
+// the way the big short-video sites do, so the clip keeps playing while you read.
 export default function CommentsSheet({
-  clip, live = false, onClose, onPosted,
-}: { clip: Clip | null; live?: boolean; onClose: () => void; onPosted?: (clipId: string) => void }) {
+  clip, live = false, docked = false, onClose, onPosted,
+}: { clip: Clip | null; live?: boolean; docked?: boolean; onClose: () => void; onPosted?: (clipId: string) => void }) {
   const { session, user, requireAuth } = useAuth();
   const [list, setList] = useState<Comment[] | null>(null);
   const [text, setText] = useState("");
@@ -51,17 +53,11 @@ export default function CommentsSheet({
     } finally { setBusy(false); }
   });
 
-  return (
-    <div className="absolute inset-0 z-50 flex flex-col justify-end lg:flex-row lg:justify-end">
-      <button aria-label="Close comments" onClick={onClose} className="fade-in absolute inset-0 bg-black/45 lg:bg-black/20" />
-      <section
-        role="dialog"
-        aria-label="Comments"
-        className="sheet-up relative flex max-h-[72%] flex-col rounded-t-3xl bg-bg text-fg shadow-2xl lg:h-full lg:max-h-none lg:w-[420px] lg:rounded-none lg:border-l lg:border-line"
-      >
-        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-light-gray/60 lg:hidden" />
+  const body = (
+      <>
+        {!docked && <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-light-gray/60 lg:hidden" />}
         <header className="flex items-center justify-between px-5 pb-2 pt-3 lg:pt-5">
-          <h2 className="text-[15px] font-bold">Comments ({compact(clip.comments)})</h2>
+          <h2 className="text-[15px] font-bold">Comments <span className="font-semibold text-muted">{compact(clip.comments)}</span></h2>
           <button onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-muted hover:bg-surface"><XIcon width={20} height={20} /></button>
         </header>
 
@@ -104,6 +100,27 @@ export default function CommentsSheet({
             Log in to comment
           </button>
         )}
+      </>
+  );
+
+  if (docked) {
+    return (
+      <aside aria-label="Comments" className="slide-in-right flex h-full w-[380px] shrink-0 flex-col border-l border-line bg-bg text-fg xl:w-[420px]">
+        {body}
+      </aside>
+    );
+  }
+
+  return (
+    <div className="absolute inset-0 z-50 flex flex-col justify-end lg:flex-row lg:justify-end">
+      <button aria-label="Close comments" onClick={onClose} className="fade-in absolute inset-0 bg-black/45 lg:bg-black/20" />
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Comments"
+        className="sheet-up relative flex max-h-[72%] flex-col rounded-t-3xl bg-bg text-fg shadow-2xl lg:h-full lg:max-h-none lg:w-[420px] lg:rounded-none lg:border-l lg:border-line"
+      >
+        {body}
       </section>
     </div>
   );
