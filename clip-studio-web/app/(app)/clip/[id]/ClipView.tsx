@@ -34,8 +34,10 @@ export default function ClipView() {
 
   useEffect(() => {
     const sample = clipById(id ?? "");
-    if (sample || !hasSupabase) { setClip(sample ?? null); setLive(false); return; }
-    fetchClip(id ?? "").then((c) => { setClip(c); setLive(!!c); });
+    let cancelled = false;
+    const load = sample || !hasSupabase ? Promise.resolve({ c: sample ?? null, real: false }) : fetchClip(id ?? "").then((c) => ({ c, real: !!c }));
+    load.then(({ c, real }) => { if (!cancelled) { setClip(c); setLive(real); } });
+    return () => { cancelled = true; };
   }, [id]);
 
   useEffect(() => {
@@ -102,6 +104,7 @@ export default function ClipView() {
       />
       </div>
       <CommentsSheet
+        key={clip.id}
         clip={comments || desktop ? clip : null}
         docked={desktop}
         live={live}

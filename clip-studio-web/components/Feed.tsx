@@ -235,6 +235,7 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
       </div>
 
       <CommentsSheet
+        key={shownComments?.id ?? "none"}
         clip={shownComments}
         docked={desktop}
         live={!usingSamples}

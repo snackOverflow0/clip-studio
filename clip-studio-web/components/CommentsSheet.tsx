@@ -22,11 +22,13 @@ export default function CommentsSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // Parents key this component by clip id, so the list starts empty (spinner) for each clip.
   useEffect(() => {
     if (!clip) return;
-    setList(null); setError("");
-    if (live) fetchComments(clip.id).then((c) => setList(c ?? []));
-    else setList(sampleComments.filter((c) => c.clipId === clip.id));
+    let cancelled = false;
+    const load = live ? fetchComments(clip.id).then((c) => c ?? []) : Promise.resolve(sampleComments.filter((c) => c.clipId === clip.id));
+    load.then((c) => { if (!cancelled) setList(c); });
+    return () => { cancelled = true; };
   }, [clip, live]);
 
   useEffect(() => {
