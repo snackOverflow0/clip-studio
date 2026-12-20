@@ -128,8 +128,53 @@ body {
 .volume::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -3.5px; border-radius: 9999px; background: #fff; }
 .volume::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 9999px; background: #fff; }
 
+/* ---------- Laser Tag ---------- */
+/* Crosshair: four ticks around an open centre; they close in and turn coral on a target. */
+.laser-crosshair { width: 64px; height: 64px; transform: translate(-50%, -50%); }
+.laser-crosshair span { position: absolute; background: rgba(255, 255, 255, 0.9); border-radius: 2px; transition: all 0.12s ease-out; box-shadow: 0 0 6px rgba(0, 0, 0, 0.6); }
+.laser-crosshair span:nth-child(1) { left: 50%; top: 0; width: 3px; height: 18px; margin-left: -1.5px; }
+.laser-crosshair span:nth-child(2) { left: 50%; bottom: 0; width: 3px; height: 18px; margin-left: -1.5px; }
+.laser-crosshair span:nth-child(3) { top: 50%; left: 0; height: 3px; width: 18px; margin-top: -1.5px; }
+.laser-crosshair span:nth-child(4) { top: 50%; right: 0; height: 3px; width: 18px; margin-top: -1.5px; }
+.laser-crosshair.is-locked span { background: var(--coral); box-shadow: 0 0 12px var(--coral); }
+.laser-crosshair.is-locked span:nth-child(1) { top: 10px; } .laser-crosshair.is-locked span:nth-child(2) { bottom: 10px; }
+.laser-crosshair.is-locked span:nth-child(3) { left: 10px; } .laser-crosshair.is-locked span:nth-child(4) { right: 10px; }
+
+/* Target brackets drawn with corner gradients. */
+.laser-target {
+  --c: rgba(255, 255, 255, 0.75);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 22px 3px, linear-gradient(var(--c), var(--c)) top left / 3px 22px,
+    linear-gradient(var(--c), var(--c)) top right / 22px 3px, linear-gradient(var(--c), var(--c)) top right / 3px 22px,
+    linear-gradient(var(--c), var(--c)) bottom left / 22px 3px, linear-gradient(var(--c), var(--c)) bottom left / 3px 22px,
+    linear-gradient(var(--c), var(--c)) bottom right / 22px 3px, linear-gradient(var(--c), var(--c)) bottom right / 3px 22px;
+  background-repeat: no-repeat;
+  transition: left 0.08s linear, top 0.08s linear, width 0.08s linear, height 0.08s linear;
+}
+.laser-target.is-locked { --c: var(--coral); filter: drop-shadow(0 0 8px var(--coral)); }
+
+/* Beam: a thin coral bolt from the bottom centre up to the crosshair. */
+.laser-beam { width: 4px; height: 50%; margin-left: -2px; border-radius: 4px; transform-origin: bottom;
+  background: linear-gradient(to top, rgba(255, 91, 100, 0), #ff8b91 40%, #fff);
+  box-shadow: 0 0 14px 3px rgba(255, 91, 100, 0.8); animation: laser-beam 0.32s ease-out forwards; }
+.laser-beam.is-hit { box-shadow: 0 0 22px 6px rgba(255, 91, 100, 0.95); }
+@keyframes laser-beam { 0% { transform: scaleY(0); opacity: 1; } 35% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+
+.laser-burst { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 9999px;
+  background: radial-gradient(circle, #fff 0 8%, #ff8b91 22%, rgba(255, 91, 100, 0.35) 45%, transparent 70%);
+  animation: laser-burst 0.42s ease-out forwards; }
+@keyframes laser-burst { from { transform: scale(0.2); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+
+.laser-hit-flash { box-shadow: inset 0 0 120px 40px rgba(255, 40, 60, 0.85); animation: laser-hit 0.5s ease-out forwards; }
+@keyframes laser-hit { from { opacity: 1; } to { opacity: 0; } }
+
+.laser-fire { background: radial-gradient(circle at 50% 35%, #ff8b91, var(--coral-fill) 70%);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.18), 0 10px 30px rgba(214, 40, 58, 0.55); letter-spacing: 0.08em; }
+.laser-fire:active:not(:disabled) { transform: translateX(-50%) scale(0.93); }
+
 @media (prefers-reduced-motion: reduce) {
-  .heart-pop, .like-bounce, .spin-slow, .marquee, .float-up, .sheet-up, .slide-in-right, .rec-pulse { animation: none; }
+  .heart-pop, .like-bounce, .spin-slow, .marquee, .float-up, .sheet-up, .slide-in-right, .rec-pulse, .laser-beam, .laser-burst { animation: none; }
+  .laser-beam, .laser-burst { opacity: 0; }
 }
 
 /* Form inputs */
