@@ -18,12 +18,13 @@ import { useStoredFlag } from "@/lib/useStoredFlag";
 type Item = { href: string; label: string; icon: typeof HomeIcon; auth?: boolean };
 
 // Same order as the big short-video sites: watch first, then make, then you.
+// Labels match the phone tab bar (Explore, Inbox) so the app reads the same everywhere.
 const main: Item[] = [
   { href: "/", label: "For You", icon: HomeIcon },
   { href: "/discover", label: "Explore", icon: CompassIcon },
   { href: "/following", label: "Following", icon: UsersIcon },
   { href: "/live", label: "LIVE", icon: RadioIcon },
-  { href: "/inbox", label: "Activity", icon: InboxIcon, auth: true },
+  { href: "/inbox", label: "Inbox", icon: InboxIcon, auth: true },
   { href: "/create", label: "Upload", icon: PlusIcon, auth: true },
   { href: "/profile", label: "Profile", icon: UserIcon, auth: true },
 ];

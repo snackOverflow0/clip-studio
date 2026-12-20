@@ -6,7 +6,7 @@ import Avatar from "./Avatar";
 import { CompassIcon, HomeIcon, InboxIcon, PlusIcon, UserIcon } from "./icons";
 import { useAuth } from "@/lib/auth";
 
-// Bottom tab bar on phones: Home, Discover, coral "+", Inbox, Profile.
+// Bottom tab bar on phones: Home, Explore, coral "+", Inbox, Profile.
 // Create, Inbox and Profile need an account, so signed-out taps open the login modal.
 // `overlay` makes it transparent over the video in the feed. Hidden on computers (they use the sidebar).
 export default function BottomNav({ overlay = false }: { overlay?: boolean }) {
@@ -42,7 +42,7 @@ export default function BottomNav({ overlay = false }: { overlay?: boolean }) {
       aria-label="Main"
     >
       {item("/", "Home", HomeIcon)}
-      {item("/discover", "Discover", CompassIcon)}
+      {item("/discover", "Explore", CompassIcon)}
       {session ? (
         <Link href="/create" aria-label="Create" className="flex flex-1 justify-center pt-1.5">{plus}</Link>
       ) : (
