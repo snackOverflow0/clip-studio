@@ -60,3 +60,20 @@ select a.status as appeal, r.status as report from public.appeals a, public.repo
 select action, note from public.moderation_actions order by created_at;
 select user_id = '11111111-1111-1111-1111-111111111111' as to_alice, type from public.notifications order by created_at;
 select * from public.trending_hashtags();
+
+-- Laser Tag duel: alice hosts, bob joins by code, both report, the higher reports stand.
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+insert into public.duels (code, host_id) values ('ZAPZAP', '11111111-1111-1111-1111-111111111111');
+select set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',false);
+select public.join_duel(' zapzap ') is not null as bob_joined;
+select status from public.duels where code = 'ZAPZAP';
+select (public.finish_duel(id, 7, 4)).status as bob_finished from public.duels where code = 'ZAPZAP';
+select set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',false);
+select (public.finish_duel(id, 5, 6)).host_hits as alice_hits from public.duels where code = 'ZAPZAP';
+select set_config('request.jwt.claim.sub','33333333-3333-3333-3333-333333333333',false);
+do $$ begin perform public.finish_duel((select id from public.duels where code = 'ZAPZAP'), 99, 0);
+  raise exception 'a stranger finished the duel';
+exception when others then if sqlerrm <> 'Not your duel' then raise; end if; end $$;
+reset role;
+select host_hits, guest_hits, winner_id = '22222222-2222-2222-2222-222222222222' as bob_won from public.duels where code = 'ZAPZAP';
