@@ -64,16 +64,15 @@ export function Donut({ parts }: { parts: { label: string; value: number; color:
   const total = Math.max(1, parts.reduce((n, p) => n + p.value, 0));
   const R = 42;
   const C = 2 * Math.PI * R;
-  let acc = 0;
+  // Each slice starts where the previous ones end.
+  const starts = parts.map((_, i) => parts.slice(0, i).reduce((n, p) => n + (p.value / total) * C, 0));
   return (
     <div className="flex items-center gap-5">
       <svg viewBox="0 0 110 110" className="size-32 shrink-0 -rotate-90" role="img" aria-label="Engagement breakdown">
         <circle cx="55" cy="55" r={R} fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="14" />
-        {parts.map((p) => {
+        {parts.map((p, i) => {
           const len = (p.value / total) * C;
-          const el = <circle key={p.label} cx="55" cy="55" r={R} fill="none" stroke={p.color} strokeWidth="14" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-acc} />;
-          acc += len;
-          return el;
+          return <circle key={p.label} cx="55" cy="55" r={R} fill="none" stroke={p.color} strokeWidth="14" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-starts[i]} />;
         })}
       </svg>
       <ul className="flex-1 space-y-1.5 text-sm">

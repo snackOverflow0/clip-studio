@@ -89,7 +89,7 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
       {step === "done" && (
         <div className="px-5 pb-8 text-center">
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-coral/10 text-coral"><CheckIcon width={28} height={28} /></span>
-          <p className="mt-3 text-sm text-muted">A moderator will review this clip. You'll get a notification when there's a decision.</p>
+          <p className="mt-3 text-sm text-muted">A moderator will review this clip. You&apos;ll get a notification when there&apos;s a decision.</p>
           <button onClick={close} className="mt-5 h-11 w-full rounded-full bg-surface text-sm font-semibold">Done</button>
         </div>
       )}
