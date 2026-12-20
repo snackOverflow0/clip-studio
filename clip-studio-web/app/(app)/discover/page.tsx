@@ -7,7 +7,7 @@ import BottomNav from "@/components/BottomNav";
 import ClipTile from "@/components/ClipTile";
 import Avatar from "@/components/Avatar";
 import ThemeToggle from "@/components/ThemeToggle";
-import { SearchIcon, VerifiedIcon, XIcon } from "@/components/icons";
+import { SearchIcon, TargetIcon, VerifiedIcon, XIcon } from "@/components/icons";
 import { clips, creators, trendingTags } from "@/lib/mock";
 import { compact } from "@/lib/format";
 
@@ -111,6 +111,9 @@ function Explore({ initial }: { initial: string }) {
         {!results ? (
           <>
             <div role="tablist" aria-label="Categories" className="no-scrollbar sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-bg px-4 py-3 lg:-mx-8 lg:px-8">
+              <Link href="/duel" className="flex shrink-0 items-center gap-1.5 rounded-lg bg-coral-fill px-3.5 py-1.5 text-[15px] font-semibold text-white hover:bg-coral-fill-hover">
+                <TargetIcon width={16} height={16} /> Laser Tag
+              </Link>
               {CATEGORIES.map((c) => (
                 <button key={c.id} role="tab" aria-selected={cat === c.id} onClick={() => setCat(c.id)}
                   className={`shrink-0 rounded-lg px-3.5 py-1.5 text-[15px] font-semibold transition-colors ${cat === c.id ? "bg-fg text-bg" : "bg-surface text-fg hover:bg-surface-2"}`}>

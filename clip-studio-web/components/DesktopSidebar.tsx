@@ -7,7 +7,7 @@ import Avatar from "./Avatar";
 import ThemeToggle from "./ThemeToggle";
 import {
   ChartIcon, CompassIcon, HomeIcon, InboxIcon, LogOutIcon, LogoMark, MoreIcon, PanelIcon, PlusIcon, RadioIcon,
-  SearchIcon, UserIcon, UsersIcon,
+  SearchIcon, TargetIcon, UserIcon, UsersIcon,
 } from "./icons";
 import { useAuth } from "@/lib/auth";
 import { suggestedCreators } from "@/lib/data";
@@ -24,6 +24,7 @@ const main: Item[] = [
   { href: "/discover", label: "Explore", icon: CompassIcon },
   { href: "/following", label: "Following", icon: UsersIcon },
   { href: "/live", label: "LIVE", icon: RadioIcon },
+  { href: "/duel", label: "Laser Tag", icon: TargetIcon },
   { href: "/inbox", label: "Inbox", icon: InboxIcon, auth: true },
   { href: "/create", label: "Upload", icon: PlusIcon, auth: true },
   { href: "/profile", label: "Profile", icon: UserIcon, auth: true },
