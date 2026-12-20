@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
 import ClipTile from "@/components/ClipTile";
 import Avatar from "@/components/Avatar";
 import ThemeToggle from "@/components/ThemeToggle";
 import { SearchIcon, TargetIcon, VerifiedIcon, XIcon } from "@/components/icons";
-import { clips, creators, trendingTags } from "@/lib/mock";
+import { clips as sampleClips, creators as sampleCreators, trendingTags as sampleTags, type Clip } from "@/lib/mock";
+import { fetchExplore, fetchTrendingTags, searchClips, searchProfiles } from "@/lib/data";
+import { hasSupabase } from "@/lib/supabase";
+import { useLoad } from "@/lib/useLoad";
+import Loading from "@/components/Loading";
 import { compact } from "@/lib/format";
 
 type Scope = "top" | "clips" | "people" | "tags";
@@ -26,7 +30,7 @@ const CATEGORIES: { id: string; label: string; words: string[] }[] = [
   { id: "tech", label: "Tech", words: ["coding", "nextjs", "buildinpublic"] },
 ];
 
-const inCategory = (c: (typeof clips)[number], id: string) => {
+const inCategory = (c: Clip, id: string) => {
   const cat = CATEGORIES.find((x) => x.id === id);
   if (!cat || !cat.words.length) return true;
   const text = `${c.caption} ${c.sound}`.toLowerCase();
@@ -56,19 +60,33 @@ function Explore({ initial }: { initial: string }) {
   const [scope, setScope] = useState<Scope>("top");
   const query = q.trim().toLowerCase().replace(/^#/, "");
 
-  const results = useMemo(() => {
-    if (!query) return null;
-    return {
-      clips: clips.filter((c) => c.caption.toLowerCase().includes(query) || c.sound.toLowerCase().includes(query)),
-      people: creators.filter((u) => u.username.includes(query) || u.displayName.toLowerCase().includes(query)),
-      tags: trendingTags.filter((t) => t.tag.toLowerCase().includes(query)),
-    };
+  // Real clips, people and hashtags from the database (samples only when there is none).
+  const all = useLoad("explore", () => (hasSupabase ? fetchExplore() : Promise.resolve(sampleClips)));
+  const tags = useLoad("tags", () => (hasSupabase ? fetchTrendingTags(20) : Promise.resolve(sampleTags)));
+
+  // Search as you type, a moment after the typing stops.
+  const [debounced, setDebounced] = useState(query);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebounced(query), 250);
+    return () => window.clearTimeout(id);
   }, [query]);
+  const found = useLoad(`search:${debounced}`, async () => {
+    if (!debounced) return null;
+    if (!hasSupabase) {
+      return {
+        clips: sampleClips.filter((c) => c.caption.toLowerCase().includes(debounced) || c.sound.toLowerCase().includes(debounced)),
+        people: sampleCreators.filter((u) => u.username.includes(debounced) || u.displayName.toLowerCase().includes(debounced)),
+      };
+    }
+    const [c, p] = await Promise.all([searchClips(debounced), searchProfiles(debounced)]);
+    return { clips: c, people: p };
+  });
+  const results = query ? (found && debounced === query ? { ...found, tags: (tags ?? []).filter((t) => t.tag.toLowerCase().includes(query)) } : undefined) : null;
 
   const grid = useMemo(() => {
-    const list = clips.filter((c) => inCategory(c, cat));
-    return cat === "trending" ? [...list].sort((a, b) => b.views - a.views) : list;
-  }, [cat]);
+    const list = (all ?? []).filter((c) => inCategory(c, cat));
+    return cat === "trending" ? [...list].sort((a, b) => b.views + b.likes * 5 - (a.views + a.likes * 5)) : list;
+  }, [all, cat]);
 
   const clear = () => { setQ(""); router.replace("/discover"); };
 
@@ -89,13 +107,13 @@ function Explore({ initial }: { initial: string }) {
         </label>
           <ThemeToggle />
         </div>
-        {results && (
+        {query && (
           <div className="mt-3 flex items-center gap-3 lg:mt-0">
             <p className="hidden text-lg font-bold lg:block">Results for &ldquo;{q}&rdquo;</p>
             <button onClick={clear} className="hidden text-sm font-semibold text-muted hover:text-fg lg:block">Clear</button>
           </div>
         )}
-        {results && (
+        {query && (
           <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
             {(["top", "clips", "people", "tags"] as const).map((s) => (
               <button key={s} onClick={() => setScope(s)}
@@ -108,7 +126,7 @@ function Explore({ initial }: { initial: string }) {
       </div>
 
       <main data-fullwidth className="no-scrollbar flex-1 overflow-y-auto px-4 pb-6 lg:px-8">
-        {!results ? (
+        {!query ? (
           <>
             <div role="tablist" aria-label="Categories" className="no-scrollbar sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-bg px-4 py-3 lg:-mx-8 lg:px-8">
               <Link href="/duel" className="flex shrink-0 items-center gap-1.5 rounded-lg bg-coral-fill px-3.5 py-1.5 text-[15px] font-semibold text-white hover:bg-coral-fill-hover">
@@ -121,16 +139,16 @@ function Explore({ initial }: { initial: string }) {
                 </button>
               ))}
             </div>
-            {grid.length ? (
+            {all === undefined ? <Loading /> : grid.length ? (
               <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {grid.map((c, i) => <ClipTile key={c.id} clip={c} details badge={cat === "trending" && i < 3 ? `#${i + 1}` : undefined} />)}
               </div>
             ) : (
-              <p className="py-16 text-center text-sm text-muted">Nothing in this category yet. Try All or Trending.</p>
+              <p className="py-16 text-center text-sm text-muted">{all.length ? "Nothing in this category yet. Try All or Trending." : "No clips yet. Upload the first one!"}</p>
             )}
-            <h2 className="mt-8 text-[15px] font-bold">Trending hashtags</h2>
+            {(tags?.length ?? 0) > 0 && <h2 className="mt-8 text-[15px] font-bold">Trending hashtags</h2>}
             <div className="mt-2 flex flex-wrap gap-2">
-              {trendingTags.map((t) => (
+              {(tags ?? []).map((t) => (
                 <Link key={t.tag} href={`/tag/${t.tag.toLowerCase()}`} className="rounded-full bg-surface px-3 py-1.5 text-sm hover:bg-surface-2">
                   <span className="font-semibold text-coral-ink">#</span>{t.tag}
                   <span className="ml-1.5 text-xs text-muted">{compact(t.clips)}</span>
@@ -138,6 +156,8 @@ function Explore({ initial }: { initial: string }) {
               ))}
             </div>
           </>
+        ) : !results ? (
+          <Loading />
         ) : (
           <div className="space-y-6 pt-2">
             {(scope === "top" || scope === "people") && results.people.length > 0 && (

@@ -4,15 +4,19 @@ import { useParams } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import ClipTile from "@/components/ClipTile";
 import BottomNav from "@/components/BottomNav";
-import { clips, trendingTags } from "@/lib/mock";
+import Loading from "@/components/Loading";
+import { clips as samples } from "@/lib/mock";
+import { fetchClipsByTag } from "@/lib/data";
+import { hasSupabase } from "@/lib/supabase";
+import { useLoad } from "@/lib/useLoad";
 import { compact } from "@/lib/format";
 
-// Hashtag page: every clip whose caption uses #tag.
+// Hashtag page: every published clip tagged #tag (from the database; samples only without one).
 export default function TagView() {
   const { tag } = useParams<{ tag: string }>();
-  const t = decodeURIComponent(tag ?? "").toLowerCase();
-  const list = clips.filter((c) => c.caption.toLowerCase().includes(`#${t}`));
-  const total = trendingTags.find((x) => x.tag.toLowerCase() === t)?.clips ?? list.length;
+  const t = decodeURIComponent(tag ?? "").toLowerCase().replace(/^#/, "");
+  const list = useLoad(t, () =>
+    hasSupabase ? fetchClipsByTag(t) : Promise.resolve(samples.filter((c) => c.caption.toLowerCase().includes(`#${t}`))));
 
   return (
     <>
@@ -22,11 +26,11 @@ export default function TagView() {
           <span className="coral-gradient grid size-20 place-items-center rounded-2xl text-4xl font-bold text-white">#</span>
           <div>
             <h2 className="text-xl font-bold">#{t}</h2>
-            <p className="text-sm text-muted">{compact(total)} clips</p>
+            <p className="text-sm text-muted">{list ? `${compact(list.length)} ${list.length === 1 ? "clip" : "clips"}` : " "}</p>
           </div>
         </div>
-        {list.length ? (
-          <div className="grid grid-cols-3 gap-1.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-3">{list.map((c) => <ClipTile key={c.id} clip={c} />)}</div>
+        {list === undefined ? <Loading /> : list.length ? (
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">{list.map((c) => <ClipTile key={c.id} clip={c} details />)}</div>
         ) : (
           <p className="py-12 text-center text-sm text-muted">No clips with #{t} yet. Be the first to post one.</p>
         )}
