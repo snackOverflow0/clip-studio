@@ -1,19 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "./icons";
+
+type Theme = "light" | "dark";
+
+// The theme lives on <html data-theme> (set before paint by ThemeScript), so read it from there
+// and re-render whenever it changes, even when another toggle on the page changed it.
+function subscribe(cb: () => void) {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => mo.disconnect();
+}
+const current = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
 
 // Switches between the light and dark designs and remembers the choice.
 export default function ThemeToggle() {
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
-
-  useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-  }, []);
+  const theme = useSyncExternalStore<Theme>(subscribe, current, () => "dark");
 
   const toggle = () => {
     const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem("cs-theme", next); } catch { /* storage blocked */ }
   };
