@@ -41,23 +41,24 @@ export default function CreatePage() {
   const [timer, setTimer] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [ar, setAr] = useState<"off" | "loading" | "tracking" | "fallback">("off");
+  // Face tracking loads once, the first time a face effect is picked; what the badge shows
+  // follows from that and the current effect.
+  const [tracker, setTracker] = useState<"idle" | "ready" | "failed">("idle");
+  const wantsFace = effect.kind === "face_filter";
+  const ar = !wantsFace ? "off" : tracker === "ready" ? "tracking" : tracker === "failed" ? "fallback" : "loading";
 
   effectRef.current = effect;
 
-  // Load face tracking the first time a face effect is chosen; fall back if it can't run here.
   useEffect(() => {
-    if (effect.kind !== "face_filter") { setAr("off"); return; }
-    if (detector.current) { setAr("tracking"); return; }
+    if (!wantsFace || tracker !== "idle") return;
     let cancelled = false;
-    setAr("loading");
     loadFaceDetector().then((d) => {
       if (cancelled) return;
       detector.current = d;
-      setAr(d ? "tracking" : "fallback");
+      setTracker(d ? "ready" : "failed");
     });
     return () => { cancelled = true; };
-  }, [effect]);
+  }, [wantsFace, tracker]);
 
   // Start (or restart) the camera.
   useEffect(() => {
@@ -112,7 +113,7 @@ export default function CreatePage() {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [facing, recording]);
 
   const finish = useCallback(async (blob: Blob, source: "camera" | "upload") => {

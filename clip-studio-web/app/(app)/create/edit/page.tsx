@@ -9,6 +9,7 @@ import {
   ArrowLeftIcon, ChevronRightIcon, ExpandIcon, FilterIcon, MusicIcon, PauseIcon, PlayIcon, PlusIcon,
   RedoIcon, ScissorsIcon, SparklesIcon, StickerIcon, TextIcon, UndoIcon, XIcon, CheckIcon,
 } from "@/components/icons";
+import { useMounted } from "@/lib/useMounted";
 import { getDraft, setDraft, updateDraft, MAX_SECONDS, type Draft, type StickerLayer, type TextLayer } from "@/lib/draft";
 import { FILTERS, OVERLAYS, filterCss, overlayStyle } from "@/lib/filters";
 import { sounds } from "@/lib/mock";
@@ -16,6 +17,10 @@ import { clock } from "@/lib/format";
 
 type Tool = "trim" | "text" | "stickers" | "effects" | "filters" | null;
 interface Layers { texts: TextLayer[]; stickers: StickerLayer[]; filter: string; overlay: string }
+
+// A new sticker lands somewhere near the middle so several don't stack exactly.
+const scatter = () => ({ x: 0.3 + Math.random() * 0.4, y: 0.3 + Math.random() * 0.3 });
+const layerId = (prefix: string) => `${prefix}${Date.now()}`;
 
 const STICKERS = ["😍", "🔥", "✨", "💖", "😂", "🎉", "👑", "🌸", "😎", "💯", "🌊", "🍜"];
 const TEXT_COLORS = ["#ffffff", "#17191f", "#ff5b64", "#ff8b91", "#fde047", "#38bdf8"];
@@ -25,12 +30,16 @@ export default function EditPage() {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const [draft, setLocal] = useState<Draft | null>(null);
-  const [ready, setReady] = useState(false);
+  // The draft lives in memory on the client (lib/draft); read it once, after hydration.
+  const [draft, setLocal] = useState<Draft | null>(getDraft);
+  const ready = useMounted();
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [tool, setTool] = useState<Tool>(null);
-  const [layers, setLayers] = useState<Layers>({ texts: [], stickers: [], filter: "none", overlay: "none" });
+  const [layers, setLayers] = useState<Layers>(() => {
+    const d = getDraft();
+    return d ? { texts: d.texts, stickers: d.stickers, filter: d.filter, overlay: d.overlay } : { texts: [], stickers: [], filter: "none", overlay: "none" };
+  });
   const [past, setPast] = useState<Layers[]>([]);
   const [future, setFuture] = useState<Layers[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -39,15 +48,6 @@ export default function EditPage() {
   const [musicOpen, setMusicOpen] = useState(false);
   const [big, setBig] = useState(false);
   const dragging = useRef<{ id: string; kind: "text" | "sticker" } | null>(null);
-
-  useEffect(() => {
-    const d = getDraft();
-    if (d) {
-      setLocal(d);
-      setLayers({ texts: d.texts, stickers: d.stickers, filter: d.filter, overlay: d.overlay });
-    }
-    setReady(true);
-  }, []);
 
   // Keep playback inside the trimmed range.
   const onTimeUpdate = () => {
@@ -82,13 +82,13 @@ export default function EditPage() {
   const addText = () => {
     const text = textInput.trim();
     if (!text) return;
-    commit({ ...layers, texts: [...layers.texts, { id: `t${Date.now()}`, text, x: 0.5, y: 0.45, color: textColor, size: 26 }] });
+    commit({ ...layers, texts: [...layers.texts, { id: layerId("t"), text, x: 0.5, y: 0.45, color: textColor, size: 26 }] });
     setTextInput("");
     setTool(null);
   };
 
   const addSticker = (emoji: string) => {
-    commit({ ...layers, stickers: [...layers.stickers, { id: `s${Date.now()}`, emoji, x: 0.3 + Math.random() * 0.4, y: 0.3 + Math.random() * 0.3, size: 56 }] });
+    commit({ ...layers, stickers: [...layers.stickers, { id: layerId("s"), emoji, ...scatter(), size: 56 }] });
     setTool(null);
   };
 

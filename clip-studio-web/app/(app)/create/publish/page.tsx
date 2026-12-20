@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import { CheckIcon, CommentIcon, MapPinIcon, SparklesIcon } from "@/components/icons";
 import { clearDraft, getDraft, type Draft } from "@/lib/draft";
+import { useMounted } from "@/lib/useMounted";
 import { filterCss } from "@/lib/filters";
 import { suggestCaption } from "@/lib/suggest";
 import { clips, me } from "@/lib/mock";
@@ -20,8 +21,8 @@ export default function PublishPage() {
   const router = useRouter();
   const { session, user, requireAuth } = useAuth();
   const [postError, setPostError] = useState("");
-  const [draft, setLocal] = useState<Draft | null>(null);
-  const [ready, setReady] = useState(false);
+  const [draft] = useState<Draft | null>(getDraft);
+  const ready = useMounted();
   const [frames, setFrames] = useState<string[]>([]);
   const [thumb, setThumb] = useState(0);
   const [caption, setCaption] = useState("");
@@ -34,8 +35,6 @@ export default function PublishPage() {
   const [posting, setPosting] = useState(0); // 0 = not posting, 1..100 = progress
   const [done, setDone] = useState<string | null>(null);
   const captionRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => { setLocal(getDraft()); setReady(true); }, []);
 
   // Thumbnail options: frames spread across the trimmed range.
   useEffect(() => {
