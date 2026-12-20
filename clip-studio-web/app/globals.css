@@ -93,6 +93,9 @@ body {
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 .sheet-up { animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
+@keyframes slide-in-right { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.slide-in-right { animation: slide-in-right 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .fade-in { animation: fade-in 0.2s ease-out; }
 
@@ -100,8 +103,23 @@ body {
 @keyframes rec-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 91, 100, 0.55); } 50% { box-shadow: 0 0 0 10px rgba(255, 91, 100, 0); } }
 .rec-pulse { animation: rec-pulse 1.4s ease-in-out infinite; }
 
+/* Player bar sliders. The seek line is drawn by a div underneath; the input only adds the
+   thumb (shown on hover or focus) and handles dragging and the arrow keys. */
+.seek::-webkit-slider-runnable-track { height: 16px; background: transparent; }
+.seek::-moz-range-track { height: 16px; background: transparent; }
+.seek::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: 1.5px; border-radius: 9999px; background: #fff; opacity: 0; transition: opacity .15s; }
+.seek::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 9999px; background: #fff; opacity: 0; }
+.seek:hover::-webkit-slider-thumb, .seek:focus-visible::-webkit-slider-thumb { opacity: 1; }
+.seek:hover::-moz-range-thumb, .seek:focus-visible::-moz-range-thumb { opacity: 1; }
+.seek:focus-visible { outline: 2px solid var(--coral-soft); outline-offset: 2px; border-radius: 4px; }
+
+.volume::-webkit-slider-runnable-track { height: 4px; border-radius: 9999px; background: linear-gradient(to right, #fff var(--fill), rgba(255,255,255,.3) var(--fill)); }
+.volume::-moz-range-track { height: 4px; border-radius: 9999px; background: linear-gradient(to right, #fff var(--fill), rgba(255,255,255,.3) var(--fill)); }
+.volume::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; margin-top: -3.5px; border-radius: 9999px; background: #fff; }
+.volume::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 9999px; background: #fff; }
+
 @media (prefers-reduced-motion: reduce) {
-  .heart-pop, .like-bounce, .spin-slow, .marquee, .float-up, .sheet-up, .rec-pulse { animation: none; }
+  .heart-pop, .like-bounce, .spin-slow, .marquee, .float-up, .sheet-up, .slide-in-right, .rec-pulse { animation: none; }
 }
 
 /* Form inputs */
