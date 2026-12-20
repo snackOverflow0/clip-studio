@@ -6,19 +6,24 @@ import BottomNav from "./BottomNav";
 import ClipCard from "./ClipCard";
 import CommentsSheet from "./CommentsSheet";
 import ShareSheet from "./ShareSheet";
-import Avatar from "./Avatar";
-import { ChevronRightIcon, PlusIcon, SearchIcon, UsersIcon } from "./icons";
+import { ChevronRightIcon, SearchIcon, UsersIcon } from "./icons";
 import { useAuth } from "@/lib/auth";
 import { fetchEngagement, fetchFeed, recordView, setFollowing, setLiked, setSaved } from "@/lib/data";
 import { clips as sampleClips, type Clip } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
+import { isTypingTarget } from "@/lib/keys";
+import { DESKTOP, useMediaQuery } from "@/lib/useMediaQuery";
 
 const SAMPLE_FOLLOWING = new Set(["u3", "u5", "u4"]);
 
-// The vertical, swipeable feed: one clip per screen, the action column beside it and
-// up / down arrows on computers. "foryou" shows everyone; "following" shows people you follow.
+// The vertical, swipeable feed: one clip per screen. "foryou" shows everyone; "following"
+// shows people you follow. On computers the clip sits on a stage with up / down buttons, and
+// comments open in a panel beside it (the address changes to the clip's own page, so the link
+// can be copied and shared). Shortcuts: Up/Down next clip, M sound, C comments; the clip on
+// screen also takes Space/K, L, J and ;.
 export default function Feed({ kind }: { kind: "foryou" | "following" }) {
-  const { session, user, ready, requireAuth, openLogin } = useAuth();
+  const { session, ready, requireAuth, openLogin } = useAuth();
+  const desktop = useMediaQuery(DESKTOP);
   const [list, setList] = useState<Clip[] | null>(null);
   const [usingSamples, setUsingSamples] = useState(!hasSupabase);
   const [liked, setLikedSet] = useState<Set<string>>(new Set());
@@ -26,6 +31,8 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
   const [following, setFollowingSet] = useState<Set<string>>(new Set());
   const [active, setActive] = useState(0);
   const [muted, setMuted] = useState(true);
+  const [volume, setVolume] = useState(1);
+  const [speed, setSpeed] = useState(1);
   const [commentsFor, setCommentsFor] = useState<Clip | null>(null);
   const [shareFor, setShareFor] = useState<Clip | null>(null);
   const [error, setError] = useState("");
@@ -82,18 +89,38 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
     return () => window.clearTimeout(t);
   }, [active, list, usingSamples, uid]);
 
-  // Arrow keys move between clips.
+  // Feed shortcuts: Up/Down move between clips, M toggles sound, C opens comments.
+  const keyState = useRef({ list, active, commentsFor });
+  useEffect(() => { keyState.current = { list, active, commentsFor }; });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const root = scroller.current;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (!root || tag === "INPUT" || tag === "TEXTAREA" || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
-      e.preventDefault();
-      root.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * root.clientHeight, behavior: "smooth" });
+      if (!root || isTypingTarget(e) || document.querySelector("[role=dialog][aria-modal=true]")) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        root.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * root.clientHeight, behavior: "smooth" });
+      } else if (e.key === "m" || e.key === "M") {
+        setMuted((m) => !m);
+      } else if (e.key === "c" || e.key === "C") {
+        const { list: l, active: i, commentsFor: open } = keyState.current;
+        setCommentsFor(open ? null : l?.[i] ?? null);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // On computers the open panel follows the clip on screen as you scroll.
+  const shownComments = desktop && commentsFor && list?.[active] ? list[active] : commentsFor;
+
+  // While the comments panel is open on a computer, the address shows the clip's own page.
+  const shownId = desktop ? shownComments?.id : undefined;
+  useEffect(() => {
+    if (!shownId) return;
+    const home = window.location.pathname;
+    window.history.replaceState(window.history.state, "", `/clip/${shownId}`);
+    return () => window.history.replaceState(window.history.state, "", home);
+  }, [shownId]);
 
   const step = (dir: 1 | -1) => scroller.current?.scrollBy({ top: dir * scroller.current.clientHeight, behavior: "smooth" });
 
@@ -129,6 +156,7 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
 
   return (
     <div data-fullwidth className="relative flex min-h-0 flex-1 overflow-hidden bg-black lg:bg-bg">
+      <div className="relative flex min-w-0 flex-1 overflow-hidden">
       {/* Phones: For You / Following tabs over the video */}
       <header className="absolute inset-x-0 top-0 z-30 flex items-center justify-between bg-gradient-to-b from-black/55 to-transparent px-4 pb-6 pt-[max(env(safe-area-inset-top),14px)] text-white lg:hidden">
         <Link href="/live" className="text-xs font-bold">LIVE</Link>
@@ -142,18 +170,6 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
         </nav>
         <Link href="/discover" aria-label="Search"><SearchIcon width={22} height={22} /></Link>
       </header>
-
-      {/* Computers: actions in the top right corner */}
-      <div className="absolute right-6 top-4 z-30 hidden items-center gap-2 lg:flex">
-        <button onClick={() => requireAuth(() => { window.location.href = "/create"; })} className="flex items-center gap-1.5 rounded-lg border border-line bg-bg px-4 py-2 text-sm font-semibold hover:bg-surface">
-          <PlusIcon width={18} height={18} strokeWidth={2.4} /> Upload
-        </button>
-        {!session ? (
-          <button onClick={() => openLogin()} className="coral-gradient rounded-lg px-5 py-2 text-sm font-bold text-white">Log in</button>
-        ) : user ? (
-          <Link href="/profile" aria-label="Your profile"><Avatar user={user} size={36} /></Link>
-        ) : null}
-      </div>
 
       {list === null ? (
         <div className="grid flex-1 place-items-center"><span className="size-8 animate-spin rounded-full border-2 border-coral border-t-transparent" /></div>
@@ -175,15 +191,19 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
                 clip={clip}
                 active={i === active}
                 muted={muted}
+                volume={volume}
+                speed={speed}
                 liked={liked.has(clip.id)}
                 saved={saved.has(clip.id)}
                 following={following.has(clip.creatorId)}
                 isOwn={!!uid && clip.creatorId === uid}
                 onToggleMute={() => setMuted((m) => !m)}
+                onVolume={(v) => { setVolume(v); setMuted(v === 0); }}
+                onSpeed={setSpeed}
                 onLike={(on) => like(clip, on)}
                 onSave={() => save(clip)}
                 onFollow={() => follow(clip)}
-                onOpenComments={() => setCommentsFor(clip)}
+                onOpenComments={() => setCommentsFor((c) => (desktop && c ? null : clip))}
                 onOpenShare={() => setShareFor(clip)}
               />
             </div>
@@ -192,18 +212,18 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
       )}
 
       {list && list.length > 1 && (
-        <div className="absolute right-6 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-4 lg:flex">
-          <button onClick={() => step(-1)} disabled={active === 0} aria-label="Previous clip" className="grid size-12 place-items-center rounded-full bg-surface text-fg transition hover:bg-surface-2 disabled:opacity-30">
+        <div className="absolute right-8 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 lg:flex">
+          <button onClick={() => step(-1)} disabled={active === 0} aria-label="Go to previous video" className="grid size-12 place-items-center rounded-full bg-white/12 text-white backdrop-blur-md transition hover:bg-white/25 disabled:opacity-0">
             <ChevronRightIcon width={22} height={22} className="-rotate-90" />
           </button>
-          <button onClick={() => step(1)} disabled={active >= list.length - 1} aria-label="Next clip" className="grid size-12 place-items-center rounded-full bg-surface text-fg transition hover:bg-surface-2 disabled:opacity-30">
+          <button onClick={() => step(1)} disabled={active >= list.length - 1} aria-label="Go to next video" className="grid size-12 place-items-center rounded-full bg-white/12 text-white backdrop-blur-md transition hover:bg-white/25 disabled:opacity-0">
             <ChevronRightIcon width={22} height={22} className="rotate-90" />
           </button>
         </div>
       )}
 
       {usingSamples && list && list.length > 0 && (
-        <p className="absolute bottom-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[11px] text-white backdrop-blur lg:bottom-4">
+        <p className="absolute bottom-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[11px] text-white backdrop-blur lg:bottom-auto lg:top-7">
           {hasSupabase ? "No clips yet: showing samples. Upload the first one!" : "Demo mode: sample clips"}
         </p>
       )}
@@ -212,9 +232,11 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
       <div className="absolute inset-x-0 bottom-0 z-30">
         <BottomNav overlay />
       </div>
+      </div>
 
       <CommentsSheet
-        clip={commentsFor}
+        clip={shownComments}
+        docked={desktop}
         live={!usingSamples}
         onClose={() => setCommentsFor(null)}
         onPosted={(id) => bump(id, "comments", 1)}

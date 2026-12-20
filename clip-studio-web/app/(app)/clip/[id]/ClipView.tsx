@@ -11,8 +11,10 @@ import { useAuth } from "@/lib/auth";
 import { fetchClip, fetchEngagement, setFollowing, setLiked, setSaved } from "@/lib/data";
 import { clipById, type Clip } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
+import { DESKTOP, useMediaQuery } from "@/lib/useMediaQuery";
 
-// A single clip (opened from a grid or a shared link).
+// A single clip (opened from a grid or a shared link). On computers it is laid out like a
+// video page: the player stage on the left and the comments open beside it.
 export default function ClipView() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -20,7 +22,10 @@ export default function ClipView() {
   const uid = session?.user.id ?? null;
   const [clip, setClip] = useState<Clip | null | undefined>(undefined);
   const [live, setLive] = useState(false);
+  const desktop = useMediaQuery(DESKTOP);
   const [muted, setMuted] = useState(true);
+  const [volume, setVolume] = useState(1);
+  const [speed, setSpeed] = useState(1);
   const [liked, setL] = useState(false);
   const [saved, setS] = useState(false);
   const [following, setF] = useState(false);
@@ -54,11 +59,12 @@ export default function ClipView() {
   const change = (field: "likes" | "saves", delta: number) => setClip((c) => (c ? { ...c, [field]: Math.max(0, c[field] + delta) } : c));
 
   return (
-    <div data-fullwidth className="relative flex-1 overflow-hidden bg-black lg:bg-bg">
+    <div data-fullwidth className="relative flex flex-1 overflow-hidden bg-black lg:bg-bg">
+      <div className="relative min-w-0 flex-1">
       <button
         onClick={() => router.back()}
         aria-label="Back"
-        className="absolute left-3 top-[max(env(safe-area-inset-top),14px)] z-30 grid size-9 place-items-center rounded-full bg-black/30 text-white backdrop-blur-sm lg:bg-surface lg:text-fg"
+        className="absolute left-3 top-[max(env(safe-area-inset-top),14px)] z-30 grid size-9 place-items-center rounded-full bg-black/30 text-white backdrop-blur-sm lg:left-8 lg:top-8 lg:bg-white/15 lg:hover:bg-white/25"
       >
         <ArrowLeftIcon width={20} height={20} />
       </button>
@@ -66,11 +72,15 @@ export default function ClipView() {
         clip={clip}
         active
         muted={muted}
+        volume={volume}
+        speed={speed}
         liked={liked}
         saved={saved}
         following={following}
         isOwn={uid === clip.creatorId}
         onToggleMute={() => setMuted((m) => !m)}
+        onVolume={(v) => { setVolume(v); setMuted(v === 0); }}
+        onSpeed={setSpeed}
         onLike={(on) => requireAuth(() => {
           const next = on ?? !liked;
           if (next === liked) return;
@@ -83,14 +93,17 @@ export default function ClipView() {
           if (live && uid) setSaved(uid, clip.id, next).catch(() => { setS(!next); change("saves", next ? -1 : 1); });
         })}
         onFollow={() => requireAuth(() => {
-          setF(true);
-          if (live && uid) setFollowing(uid, clip.creatorId, true).catch(() => setF(false));
+          const next = !following;
+          setF(next);
+          if (live && uid) setFollowing(uid, clip.creatorId, next).catch(() => setF(!next));
         })}
-        onOpenComments={() => setComments(true)}
+        onOpenComments={() => setComments((c) => !c)}
         onOpenShare={() => setShare(true)}
       />
+      </div>
       <CommentsSheet
-        clip={comments ? clip : null}
+        clip={comments || desktop ? clip : null}
+        docked={desktop}
         live={live}
         onClose={() => setComments(false)}
         onPosted={() => setClip((c) => (c ? { ...c, comments: c.comments + 1 } : c))}
