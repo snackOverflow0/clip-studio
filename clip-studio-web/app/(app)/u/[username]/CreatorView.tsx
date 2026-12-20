@@ -16,7 +16,7 @@ export default function CreatorView() {
   const { username } = useParams<{ username: string }>();
   const name = decodeURIComponent(username ?? "");
   const { session } = useAuth();
-  const sample = creators.find((c) => c.username === name);
+  const sample = hasSupabase ? undefined : creators.find((c) => c.username === name);
   const [user, setUser] = useState<Creator | null | undefined>(sample ?? (hasSupabase ? undefined : null));
   const [clips, setClips] = useState<Clip[] | undefined>(undefined);
 

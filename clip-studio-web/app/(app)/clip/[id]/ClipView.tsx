@@ -35,7 +35,7 @@ export default function ClipView() {
   useEffect(() => {
     const sample = clipById(id ?? "");
     let cancelled = false;
-    const load = sample || !hasSupabase ? Promise.resolve({ c: sample ?? null, real: false }) : fetchClip(id ?? "").then((c) => ({ c, real: !!c }));
+    const load = !hasSupabase ? Promise.resolve({ c: sample ?? null, real: false }) : fetchClip(id ?? "").then((c) => ({ c, real: !!c }));
     load.then(({ c, real }) => { if (!cancelled) { setClip(c); setLive(real); } });
     return () => { cancelled = true; };
   }, [id]);

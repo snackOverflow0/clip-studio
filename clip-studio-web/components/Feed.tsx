@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import BottomNav from "./BottomNav";
 import ClipCard from "./ClipCard";
 import CommentsSheet from "./CommentsSheet";
@@ -24,6 +25,7 @@ const SAMPLE_FOLLOWING = new Set(["u3", "u5", "u4"]);
 export default function Feed({ kind }: { kind: "foryou" | "following" }) {
   const { session, ready, requireAuth, openLogin } = useAuth();
   const desktop = useMediaQuery(DESKTOP);
+  const router = useRouter();
   const [list, setList] = useState<Clip[] | null>(null);
   const [usingSamples, setUsingSamples] = useState(!hasSupabase);
   const [liked, setLikedSet] = useState<Set<string>>(new Set());
@@ -48,7 +50,8 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
       try {
         const real = await fetchFeed(kind, uid);
         if (cancelled) return;
-        if (real === null || (real.length === 0 && kind === "foryou")) {
+        // Samples only when there's no database at all (local development without .env.local).
+        if (real === null) {
           setUsingSamples(true);
           setList(kind === "following" ? sampleClips.filter((c) => SAMPLE_FOLLOWING.has(c.creatorId)) : [...sampleClips]);
         } else {
@@ -59,8 +62,8 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
             if (!cancelled) { setLikedSet(e.liked); setSavedSet(e.saved); setFollowingSet(e.following); }
           }
         }
-      } catch (e) {
-        if (!cancelled) { setError(e instanceof Error ? e.message : "Couldn't load clips."); setList([...sampleClips]); setUsingSamples(true); }
+      } catch {
+        if (!cancelled) { setError("Couldn't load clips. Check your connection and try again."); setList([]); }
       }
     })();
     return () => { cancelled = true; };
@@ -177,10 +180,20 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
         <div className="grid flex-1 place-items-center bg-bg px-8 text-center text-fg">
           <div>
             <UsersIcon width={44} height={44} className="mx-auto text-muted" />
-            <h2 className="mt-4 text-lg font-bold">{session ? "No clips from people you follow yet" : "Log in to see who you follow"}</h2>
-            <p className="mt-1 text-sm text-muted">{session ? "Follow creators from the For You feed and their clips show up here." : "Your Following feed shows clips from creators you follow."}</p>
-            {session ? <Link href="/" className="coral-gradient mt-5 inline-block rounded-lg px-6 py-2.5 text-sm font-bold text-white">Go to For You</Link>
-              : <button onClick={() => openLogin()} className="coral-gradient mt-5 rounded-lg px-6 py-2.5 text-sm font-bold text-white">Log in</button>}
+            {kind === "foryou" ? (
+              <>
+                <h2 className="mt-4 text-lg font-bold">No clips yet</h2>
+                <p className="mt-1 text-sm text-muted">Be the first to post. Record or upload a clip up to 30 seconds.</p>
+                <button onClick={() => requireAuth(() => router.push("/create"))} className="mt-5 rounded-lg bg-coral-fill px-6 py-2.5 text-sm font-bold text-white hover:bg-coral-fill-hover">Upload a clip</button>
+              </>
+            ) : (
+              <>
+                <h2 className="mt-4 text-lg font-bold">{session ? "No clips from people you follow yet" : "Log in to see who you follow"}</h2>
+                <p className="mt-1 text-sm text-muted">{session ? "Follow creators from the For You feed and their clips show up here." : "Your Following feed shows clips from creators you follow."}</p>
+                {session ? <Link href="/" className="mt-5 inline-block rounded-lg bg-coral-fill px-6 py-2.5 text-sm font-bold text-white hover:bg-coral-fill-hover">Go to For You</Link>
+                  : <button onClick={() => openLogin()} className="mt-5 rounded-lg bg-coral-fill px-6 py-2.5 text-sm font-bold text-white hover:bg-coral-fill-hover">Log in</button>}
+              </>
+            )}
           </div>
         </div>
       ) : (
@@ -224,7 +237,7 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
 
       {usingSamples && list && list.length > 0 && (
         <p className="absolute bottom-20 left-1/2 z-30 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[11px] text-white backdrop-blur lg:bottom-auto lg:top-7">
-          {hasSupabase ? "No clips yet: showing samples. Upload the first one!" : "Demo mode: sample clips"}
+          Demo mode: sample clips
         </p>
       )}
       {error && <p className="absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full bg-coral-fill px-3 py-1 text-xs text-white">{error}</p>}
