@@ -272,7 +272,7 @@ export default function CreatePage() {
             <span className={`bg-coral transition-all ${recording ? "size-8 rounded-lg" : "rec-pulse size-[66px] rounded-full"}`} />
           </button>
 
-          <Link href="/live" className={`flex flex-col items-center gap-1 text-[11px] font-medium ${recording ? "pointer-events-none opacity-40" : ""}`}>
+          <Link href="/live/studio" className={`flex flex-col items-center gap-1 text-[11px] font-medium ${recording ? "pointer-events-none opacity-40" : ""}`}>
             <span className="grid size-11 place-items-center rounded-xl border-2 border-white/80"><RadioIcon width={20} height={20} /></span>Go Live
           </Link>
         </div>
