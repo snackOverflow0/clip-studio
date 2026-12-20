@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 };
 
 // Picks the saved theme (or the device setting) before the page paints, so there's no flash.
-const themeScript = `(function(){try{var t=localStorage.getItem('cs-theme');if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dark'}})()`;
+const themeScript = `(function(){try{var t=localStorage.getItem('cs-theme');if(t!=='light'&&t!=='dark'){t='dark'}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dark'}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

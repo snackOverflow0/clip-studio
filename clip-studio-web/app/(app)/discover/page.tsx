@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import BottomNav from "@/components/BottomNav";
 import ClipTile from "@/components/ClipTile";
 import Avatar from "@/components/Avatar";
+import ThemeToggle from "@/components/ThemeToggle";
 import { SearchIcon, VerifiedIcon, XIcon } from "@/components/icons";
 import { clips, creators, trendingTags } from "@/lib/mock";
 import { compact } from "@/lib/format";
@@ -73,7 +74,8 @@ function Explore({ initial }: { initial: string }) {
   return (
     <>
       <div className="px-4 pb-2 pt-[max(env(safe-area-inset-top),14px)] lg:px-8 lg:pt-6">
-        <label className="flex h-11 items-center gap-2 rounded-full bg-surface px-4 focus-within:ring-2 focus-within:ring-coral/50 lg:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
+        <label className="flex h-11 flex-1 items-center gap-2 rounded-full bg-surface px-4 focus-within:ring-2 focus-within:ring-coral/50">
           <SearchIcon width={18} height={18} className="text-muted" />
           <input
             value={q}
@@ -84,6 +86,8 @@ function Explore({ initial }: { initial: string }) {
           />
           {q && <button onClick={clear} aria-label="Clear search"><XIcon width={16} height={16} className="text-muted" /></button>}
         </label>
+          <ThemeToggle />
+        </div>
         {results && (
           <div className="mt-3 flex items-center gap-3 lg:mt-0">
             <p className="hidden text-lg font-bold lg:block">Results for &ldquo;{q}&rdquo;</p>

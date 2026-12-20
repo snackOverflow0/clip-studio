@@ -124,7 +124,6 @@ export default function DesktopSidebar() {
               <Link role="menuitem" href="/studio" onClick={() => setMoreOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-surface">
                 <ChartIcon width={20} height={20} /> Creator Studio
               </Link>
-              <div className="flex items-center justify-between rounded-lg px-3 py-1.5 text-sm font-semibold">Dark mode <ThemeToggle /></div>
               {session && (
                 <button role="menuitem" onClick={() => { setMoreOpen(false); signOut(); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-surface">
                   <LogOutIcon width={20} height={20} /> Log out
@@ -166,8 +165,12 @@ export default function DesktopSidebar() {
         </section>
       )}
 
+      <div className={`mt-auto pt-4 ${collapsed ? "flex justify-center" : ""}`}>
+        <ThemeToggle withLabel={!collapsed} />
+      </div>
+
       {!collapsed && (
-        <footer className="mt-auto space-y-1.5 border-t border-line px-2 pt-4 text-[13px] font-semibold text-muted">
+        <footer className="mt-3 space-y-1.5 border-t border-line px-2 pt-4 text-[13px] font-semibold text-muted">
           <p><Link href="/discover" className="hover:underline">About</Link></p>
           <p><Link href="/studio" className="hover:underline">Creators</Link></p>
           <p><Link href="/discover" className="hover:underline">Terms and privacy</Link></p>
