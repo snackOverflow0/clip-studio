@@ -5,8 +5,13 @@ import { useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import BottomNav from "@/components/BottomNav";
 import Avatar from "@/components/Avatar";
+import Loading from "@/components/Loading";
 import { CommentIcon, HeartIcon, ShieldIcon, UserIcon } from "@/components/icons";
-import { creatorById, clipById, notifications, type Notification } from "@/lib/mock";
+import { useAuth } from "@/lib/auth";
+import { fetchNotifications, markNotificationsRead, setFollowing, type Activity } from "@/lib/data";
+import { clipById, creatorById, notifications as samples } from "@/lib/mock";
+import { hasSupabase } from "@/lib/supabase";
+import { useLoad } from "@/lib/useLoad";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -17,7 +22,7 @@ const FILTERS = [
 ] as const;
 type Filter = (typeof FILTERS)[number]["id"];
 
-const text: Record<Notification["type"], string> = {
+const text: Record<string, string> = {
   like: "liked your clip.",
   comment: "commented:",
   follow: "started following you.",
@@ -26,40 +31,82 @@ const text: Record<Notification["type"], string> = {
   appeal_decided: "Appeal update:",
 };
 
-// Inbox: in-app notifications for likes, comments, follows, mentions and moderation decisions.
+const isSystem = (t: string) => t === "clip_removed" || t === "appeal_decided";
+
+// Inbox: your real notifications (likes, comments, follows, mentions, moderation decisions).
 export default function InboxPage() {
+  const { session, ready, openLogin } = useAuth();
+  const uid = session?.user.id ?? null;
   const [filter, setFilter] = useState<Filter>("all");
-  const [read, setRead] = useState(false);
-  const list = notifications.filter((n) =>
+  const [readAll, setReadAll] = useState(false);
+  const [followed, setFollowed] = useState<Record<string, boolean>>({});
+
+  const all = useLoad(`inbox:${uid ?? "none"}:${ready}`, async (): Promise<Activity[]> => {
+    if (!hasSupabase) {
+      return samples.map((n) => ({ id: n.id, type: n.type, body: n.body ?? "", ago: n.ago, unread: !!n.unread, actor: creatorById(n.actorId), clip: n.clipId ? clipById(n.clipId) : undefined }));
+    }
+    return uid ? fetchNotifications(uid) : [];
+  });
+
+  const list = (all ?? []).filter((n) =>
     filter === "all" ? true
-      : filter === "moderation" ? n.type === "clip_removed" || n.type === "appeal_decided"
+      : filter === "moderation" ? isSystem(n.type)
       : filter === "comment" ? n.type === "comment" || n.type === "mention"
       : n.type === filter
   );
 
+  const markRead = () => {
+    setReadAll(true);
+    if (uid) markNotificationsRead(uid).catch(() => {});
+  };
+
+  const followBack = (actorId: string) => {
+    if (!uid) return;
+    setFollowed((f) => ({ ...f, [actorId]: true }));
+    setFollowing(uid, actorId, true).catch(() => setFollowed((f) => ({ ...f, [actorId]: false })));
+  };
+
+  if (hasSupabase && ready && !session) {
+    return (
+      <>
+        <PageHeader title="Inbox" />
+        <main className="grid flex-1 place-items-center px-8 text-center">
+          <div>
+            <h1 className="text-lg font-bold">Log in to see your inbox</h1>
+            <p className="mt-1 text-sm text-muted">Likes, comments and new followers show up here.</p>
+            <button onClick={() => openLogin()} className="mt-5 rounded-lg bg-coral-fill px-8 py-2.5 text-sm font-bold text-white hover:bg-coral-fill-hover">Log in</button>
+          </div>
+        </main>
+        <BottomNav />
+      </>
+    );
+  }
+
   return (
     <>
-      <PageHeader title="Inbox" right={<button onClick={() => setRead(true)} className="text-xs font-semibold text-coral-ink">Read all</button>} />
+      <PageHeader title="Inbox" right={<button onClick={markRead} className="text-xs font-semibold text-coral-ink">Read all</button>} />
       <div className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto px-4 py-3">
         {FILTERS.map((f) => (
-          <button key={f.id} onClick={() => setFilter(f.id)}
+          <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
             className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium ${filter === f.id ? "bg-fg text-bg" : "bg-surface text-muted"}`}>
             {f.label}
           </button>
         ))}
       </div>
-      <main className="no-scrollbar flex-1 overflow-y-auto lg:mx-auto lg:w-full lg:max-w-3xl pb-4">
-        {list.length === 0 && <p className="px-8 py-16 text-center text-sm text-muted">Nothing here yet.</p>}
+      <main className="no-scrollbar flex-1 overflow-y-auto pb-4 lg:mx-auto lg:w-full lg:max-w-3xl">
+        {all === undefined ? <Loading /> : list.length === 0 && (
+          <p className="px-8 py-16 text-center text-sm text-muted">Nothing here yet. When people like, comment on or follow you, it shows up here.</p>
+        )}
         <ul>
           {list.map((n) => {
-            const actor = creatorById(n.actorId);
-            const clip = n.clipId ? clipById(n.clipId) : undefined;
-            const system = n.type === "clip_removed" || n.type === "appeal_decided";
+            const actor = n.actor;
+            const clip = n.clip;
+            const system = isSystem(n.type);
             const Badge = n.type === "like" ? HeartIcon : n.type === "follow" ? UserIcon : system ? ShieldIcon : CommentIcon;
             return (
-              <li key={n.id} className={`flex items-center gap-3 px-4 py-3 ${n.unread && !read ? "bg-coral/5" : ""}`}>
+              <li key={n.id} className={`flex items-center gap-3 px-4 py-3 ${n.unread && !readAll ? "bg-coral/5" : ""}`}>
                 <div className="relative">
-                  {system ? (
+                  {system || !actor ? (
                     <span className="coral-gradient grid size-11 place-items-center rounded-full text-white"><ShieldIcon width={20} height={20} /></span>
                   ) : (
                     <Link href={`/u/${actor.username}`}><Avatar user={actor} size={44} /></Link>
@@ -69,18 +116,24 @@ export default function InboxPage() {
                   </span>
                 </div>
                 <p className="min-w-0 flex-1 text-sm">
-                  {!system && <Link href={`/u/${actor.username}`} className="font-semibold">{actor.username} </Link>}
-                  <span className={system ? "font-semibold" : ""}>{text[n.type]}</span>
+                  {!system && actor && <Link href={`/u/${actor.username}`} className="font-semibold">{actor.username} </Link>}
+                  <span className={system ? "font-semibold" : ""}>{text[n.type] ?? ""}</span>
                   {n.body && <span className="text-muted"> {n.body}</span>}
                   <span className="text-xs text-muted"> · {n.ago}</span>
                 </p>
                 {n.type === "clip_removed" && clip ? (
                   <Link href={`/appeal/${clip.id}`} className="rounded-lg bg-coral-fill px-3 py-1.5 text-xs font-semibold text-white">Appeal</Link>
                 ) : clip ? (
-                  <Link href={`/clip/${clip.id}`} className="block h-14 w-11 shrink-0 rounded-md"
-                    style={{ background: `linear-gradient(160deg, hsl(${clip.hue} 60% 45%), hsl(${(clip.hue + 50) % 360} 55% 18%))` }} aria-label="Open clip" />
-                ) : n.type === "follow" ? (
-                  <button className="rounded-lg bg-coral-fill px-3 py-1.5 text-xs font-semibold text-white">Follow back</button>
+                  <Link href={`/clip/${clip.id}`} aria-label="Open clip" className="block h-14 w-11 shrink-0 overflow-hidden rounded-md"
+                    style={{ background: `linear-gradient(160deg, hsl(${clip.hue} 60% 45%), hsl(${(clip.hue + 50) % 360} 55% 18%))` }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {clip.posterUrl && <img src={clip.posterUrl} alt="" className="h-full w-full object-cover" />}
+                  </Link>
+                ) : n.type === "follow" && actor ? (
+                  <button onClick={() => followBack(actor.id)} disabled={followed[actor.id]}
+                    className="rounded-lg bg-coral-fill px-3 py-1.5 text-xs font-semibold text-white disabled:bg-surface disabled:text-fg">
+                    {followed[actor.id] ? "Following" : "Follow back"}
+                  </button>
                 ) : null}
               </li>
             );
