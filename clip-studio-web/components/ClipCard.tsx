@@ -155,7 +155,9 @@ export default function ClipCard({
   };
 
   return (
-    <article className="relative h-full w-full bg-black lg:bg-transparent lg:px-4 lg:py-4" aria-label={`Clip by @${creator.username}`}>
+    // Clips above and below the one on screen are inert, so Tab and screen readers stay on the
+    // clip you're watching instead of walking through every clip in the feed.
+    <article inert={!active} className="relative h-full w-full bg-black lg:bg-transparent lg:px-4 lg:py-4" aria-label={`Clip by @${creator.username}`}>
       <div ref={stage} className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black lg:gap-4 lg:rounded-2xl">
         {/* Stage backdrop: the clip's gradient, then the blurred live frame on top of it */}
         <div
@@ -249,7 +251,7 @@ export default function ClipCard({
               <button
                 onClick={onFollow}
                 aria-label={`Follow @${creator.username}`}
-                className="absolute -bottom-2.5 left-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-coral text-white"
+                className="absolute -bottom-2.5 left-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-coral-fill text-white"
               >
                 <PlusIcon width={13} height={13} strokeWidth={3} />
               </button>
@@ -307,7 +309,7 @@ function CaptionBlock({ clip, following, isOwn, onFollow }: { clip: Clip; follow
           {creator.username} {creator.verified && <VerifiedIcon />}
         </Link>
         {!isOwn && (
-          <button onClick={onFollow} className={`hidden rounded-md px-3 py-0.5 text-[13px] font-semibold lg:inline-block ${following ? "bg-white/20" : "bg-coral hover:bg-[#ff4752]"}`}>
+          <button onClick={onFollow} className={`hidden rounded-md px-3 py-0.5 text-[13px] font-semibold lg:inline-block ${following ? "bg-white/20" : "bg-coral-fill hover:bg-coral-fill-hover"}`}>
             {following ? "Following" : "Follow"}
           </button>
         )}

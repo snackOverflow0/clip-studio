@@ -10,11 +10,15 @@ import { AuthProvider } from "@/lib/auth";
 export default function AppFrame({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
+      {/* First Tab stop: jump past the sidebar to the page (WCAG 2.4.1). */}
+      <a href="#content" className="sr-only z-[100] rounded-lg bg-coral-fill px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+        Skip to content
+      </a>
       <div className="flex h-dvh overflow-hidden bg-bg">
         <Suspense fallback={<div className="hidden h-dvh w-60 shrink-0 lg:block xl:w-64" />}>
           <DesktopSidebar />
         </Suspense>
-        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div id="content" tabIndex={-1} className="relative flex min-w-0 flex-1 flex-col overflow-hidden outline-none">
           <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden lg:[&:not(:has([data-fullwidth]))]:mx-auto lg:[&:not(:has([data-fullwidth]))]:max-w-5xl">
             {children}
           </div>
