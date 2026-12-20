@@ -6,51 +6,56 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Avatar from "./Avatar";
 import ThemeToggle from "./ThemeToggle";
 import {
-  ChartIcon, CompassIcon, HomeIcon, InboxIcon, LogOutIcon, LogoMark, MoreIcon, PlusIcon, RadioIcon,
+  ChartIcon, CompassIcon, HomeIcon, InboxIcon, LogOutIcon, LogoMark, MoreIcon, PanelIcon, PlusIcon, RadioIcon,
   SearchIcon, UserIcon, UsersIcon,
 } from "./icons";
 import { useAuth } from "@/lib/auth";
 import { suggestedCreators } from "@/lib/data";
 import { creators, type Creator } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
+import { useStoredFlag } from "@/lib/useStoredFlag";
 
 type Item = { href: string; label: string; icon: typeof HomeIcon; auth?: boolean };
 
+// Same order as the big short-video sites: watch first, then make, then you.
 const main: Item[] = [
   { href: "/", label: "For You", icon: HomeIcon },
   { href: "/discover", label: "Explore", icon: CompassIcon },
   { href: "/following", label: "Following", icon: UsersIcon },
   { href: "/live", label: "LIVE", icon: RadioIcon },
-  { href: "/create", label: "Upload", icon: PlusIcon, auth: true },
   { href: "/inbox", label: "Activity", icon: InboxIcon, auth: true },
+  { href: "/create", label: "Upload", icon: PlusIcon, auth: true },
   { href: "/profile", label: "Profile", icon: UserIcon, auth: true },
 ];
 
-const more: Item[] = [
-  { href: "/studio", label: "Creator Studio", icon: ChartIcon },
-];
-
-// Left navigation on computers (phones use the bottom tab bar).
+// Left navigation on computers (phones use the bottom tab bar). It folds into an icon rail,
+// and remembers that choice, so the player can take the whole width.
 export default function DesktopSidebar() {
   const path = usePathname();
   const router = useRouter();
   const { session, user, openLogin, signOut } = useAuth();
   const [q, setQ] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
-  const [suggested, setSuggested] = useState<Creator[]>([]);
+  const [collapsed, setCollapsed] = useStoredFlag("cs-sidebar");
+  const [following, setFollowing] = useState<Creator[]>([]);
   const moreRef = useRef<HTMLDivElement>(null);
 
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
+  const toggleCollapsed = () => setCollapsed(!collapsed);
+
+  // Accounts you follow, only once you're signed in (signed-out visitors get the footer links).
   useEffect(() => {
-    if (hasSupabase) suggestedCreators(user?.id, 5).then(setSuggested);
-    else setSuggested(creators.slice(1, 5));
-  }, [user?.id]);
+    if (!session) return;
+    (hasSupabase ? suggestedCreators(user?.id, 6) : Promise.resolve(creators.slice(1, 6))).then(setFollowing);
+  }, [session, user?.id]);
 
   useEffect(() => {
     const close = (e: MouseEvent) => { if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false); };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMoreOpen(false);
     document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", esc); };
   }, []);
 
   const search = (e: FormEvent) => {
@@ -58,51 +63,69 @@ export default function DesktopSidebar() {
     router.push(q.trim() ? `/discover?q=${encodeURIComponent(q.trim())}` : "/discover");
   };
 
+  const rowCls = (active: boolean) =>
+    `flex h-11 w-full items-center gap-3 rounded-lg text-[17px] font-semibold transition-colors ${collapsed ? "justify-center px-0" : "px-3"} ${
+      active ? "text-coral" : "text-fg hover:bg-surface"
+    }`;
+
   const link = (n: Item) => {
     const active = isActive(n.href);
     const Icon = n.icon;
-    const cls = `flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[17px] font-bold transition ${active ? "text-coral" : "text-fg hover:bg-surface"}`;
     const inner = (
       <>
-        {n.href === "/profile" && user ? <Avatar user={user} size={26} /> : <Icon width={26} height={26} filled={active && n.href === "/"} />}
-        <span>{n.label}</span>
+        {n.href === "/profile" && user ? <Avatar user={user} size={26} /> : <Icon width={26} height={26} filled={active && n.href === "/"} strokeWidth={active ? 2.4 : 2} />}
+        <span className={collapsed ? "sr-only" : ""}>{n.label}</span>
       </>
     );
-    // Upload, Activity and Profile need an account: open the login modal instead.
+    // Activity, Upload and Profile need an account: open the login window instead.
     if (n.auth && !session) {
-      return <button key={n.href} onClick={() => openLogin()} className={cls}>{inner}</button>;
+      return <button key={n.href} onClick={() => openLogin()} className={rowCls(false)} title={collapsed ? n.label : undefined}>{inner}</button>;
     }
-    return <Link key={n.href} href={n.href} className={cls}>{inner}</Link>;
+    return <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} className={rowCls(active)} title={collapsed ? n.label : undefined}>{inner}</Link>;
   };
 
   return (
-    <aside className="no-scrollbar hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto bg-bg px-3 py-4 lg:flex xl:w-64">
-      <Link href="/" className="flex items-center gap-2 px-2">
-        <LogoMark size={34} />
-        <span className="text-[22px] font-extrabold tracking-tight">Clip Studio</span>
-      </Link>
+    <aside
+      className={`no-scrollbar hidden h-dvh shrink-0 flex-col overflow-y-auto bg-bg py-4 transition-[width] duration-200 lg:flex ${collapsed ? "w-[72px] px-2" : "w-60 px-3"}`}
+      aria-label="Sidebar"
+    >
+      <div className={`flex items-center ${collapsed ? "flex-col gap-3" : "justify-between pl-2"}`}>
+        <Link href="/" className="flex items-center gap-2" aria-label="Clip Studio, For You">
+          <LogoMark size={32} />
+          {!collapsed && <span className="text-[21px] font-extrabold tracking-[-0.02em]">Clip Studio</span>}
+        </Link>
+        <button onClick={toggleCollapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed}
+          className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface hover:text-fg">
+          <PanelIcon width={20} height={20} />
+        </button>
+      </div>
 
-      <form onSubmit={search} className="mt-4 flex h-10 items-center gap-2 rounded-full bg-surface px-3.5 focus-within:ring-2 focus-within:ring-coral/40">
-        <SearchIcon width={18} height={18} className="text-muted" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
-      </form>
+      {collapsed ? (
+        <Link href="/discover" aria-label="Search" className="mx-auto mt-4 grid size-11 place-items-center rounded-full bg-surface text-muted hover:text-fg">
+          <SearchIcon width={20} height={20} />
+        </Link>
+      ) : (
+        <form onSubmit={search} role="search" className="mt-4 flex h-10 items-center gap-2 rounded-full bg-surface px-3.5 focus-within:ring-2 focus-within:ring-coral/50">
+          <SearchIcon width={18} height={18} className="text-muted" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search clips, people and hashtags"
+            className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted" />
+        </form>
+      )}
 
-      <nav className="mt-3" aria-label="Main">
+      <nav className="mt-3 space-y-0.5" aria-label="Main">
         {main.map(link)}
         <div ref={moreRef} className="relative">
-          <button onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[17px] font-bold hover:bg-surface">
-            <MoreIcon width={26} height={26} /> More
+          <button onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen} aria-haspopup="menu" className={rowCls(false)} title={collapsed ? "More" : undefined}>
+            <MoreIcon width={26} height={26} /> <span className={collapsed ? "sr-only" : ""}>More</span>
           </button>
           {moreOpen && (
-            <div className="fade-in absolute left-2 top-12 z-50 w-60 rounded-2xl border border-line bg-bg p-2 shadow-2xl">
-              {more.map((n) => (
-                <Link key={n.href} href={n.href} onClick={() => setMoreOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-surface">
-                  <n.icon width={20} height={20} /> {n.label}
-                </Link>
-              ))}
-              <div className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-semibold">Dark mode <ThemeToggle /></div>
+            <div role="menu" className="fade-in absolute left-full top-0 z-50 ml-2 w-64 rounded-2xl border border-line bg-bg p-2 shadow-2xl">
+              <Link role="menuitem" href="/studio" onClick={() => setMoreOpen(false)} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-surface">
+                <ChartIcon width={20} height={20} /> Creator Studio
+              </Link>
+              <div className="flex items-center justify-between rounded-lg px-3 py-1.5 text-sm font-semibold">Dark mode <ThemeToggle /></div>
               {session && (
-                <button onClick={() => { setMoreOpen(false); signOut(); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-surface">
+                <button role="menuitem" onClick={() => { setMoreOpen(false); signOut(); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-surface">
                   <LogOutIcon width={20} height={20} /> Log out
                 </button>
               )}
@@ -111,18 +134,23 @@ export default function DesktopSidebar() {
         </div>
       </nav>
 
-      {!session ? (
-        <div className="mt-3 border-t border-line pt-4">
-          <button onClick={() => openLogin()} className="coral-gradient h-11 w-full rounded-lg text-[15px] font-bold text-white transition hover:brightness-105">Log in</button>
-          <p className="mt-3 px-1 text-xs leading-5 text-muted">Log in to follow creators, like clips and view comments.</p>
+      {!session && (
+        <div className={`mt-4 ${collapsed ? "px-0" : "px-1"}`}>
+          {collapsed ? (
+            <button onClick={() => openLogin()} aria-label="Log in" className="mx-auto grid size-11 place-items-center rounded-full bg-coral text-white hover:bg-[#ff4752]">
+              <UserIcon width={20} height={20} />
+            </button>
+          ) : (
+            <button onClick={() => openLogin()} className="h-11 w-full rounded-lg bg-coral text-[15px] font-bold text-white transition-colors hover:bg-[#ff4752]">Log in</button>
+          )}
         </div>
-      ) : null}
+      )}
 
-      {suggested.length > 0 && (
-        <div className="mt-4 border-t border-line pt-4">
-          <p className="px-2 text-xs font-semibold text-muted">{session ? "Suggested accounts" : "Popular creators"}</p>
+      {!collapsed && session && following.length > 0 && (
+        <section className="mt-4 border-t border-line pt-4" aria-labelledby="following-accounts">
+          <h2 id="following-accounts" className="px-2 text-[13px] font-semibold text-muted">Following accounts</h2>
           <ul className="mt-2">
-            {suggested.map((c) => (
+            {following.map((c) => (
               <li key={c.id}>
                 <Link href={`/u/${c.username}`} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-surface">
                   <Avatar user={c} size={32} />
@@ -134,14 +162,17 @@ export default function DesktopSidebar() {
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
 
-      <div className="mt-auto border-t border-line px-2 pt-4 text-[11px] leading-5 text-muted">
-        <p>About · Newsroom · Contact · Careers</p>
-        <p>Help · Safety · Terms · Privacy · Creator guidelines</p>
-        <p className="mt-2">© 2026 Clip Studio</p>
-      </div>
+      {!collapsed && (
+        <footer className="mt-auto space-y-1.5 border-t border-line px-2 pt-4 text-[13px] font-semibold text-muted">
+          <p><Link href="/discover" className="hover:underline">About</Link></p>
+          <p><Link href="/studio" className="hover:underline">Creators</Link></p>
+          <p><Link href="/discover" className="hover:underline">Terms and privacy</Link></p>
+          <p className="pt-1 text-[11px] font-normal">© 2026 Clip Studio</p>
+        </footer>
+      )}
     </aside>
   );
 }

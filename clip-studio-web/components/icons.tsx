@@ -64,6 +64,12 @@ export const LogOutIcon = (p: P) => (<svg {...base(p)}><path d="M15 4h4a1 1 0 0 
 export const UsersIcon = (p: P) => (<svg {...base(p)}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" /></svg>);
 export const UserPlusIcon = (p: P) => (<svg {...base(p)}><circle cx="10" cy="8" r="4" /><path d="M2 21a8 8 0 0 1 14.5-4.6M19 14v6M16 17h6" /></svg>);
 export const CheckIcon = (p: P) => (<svg {...base(p)}><path d="m5 12 5 5 9-10" /></svg>);
+export const PanelIcon = (p: P) => (<svg {...base(p)}><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg>);
+export const CaptionsIcon = (p: P) => (<svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 10.5a2 2 0 1 0 0 3M16 10.5a2 2 0 1 0 0 3" /></svg>);
+export const FullscreenIcon = (p: P) => (<svg {...base(p)}><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" /></svg>);
+export const PinIcon = (p: P) => (<svg {...base(p)}><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8" /></svg>);
+export const LinkIcon = (p: P) => (<svg {...base(p)}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>);
+export const RepostIcon = (p: P) => (<svg {...base(p)}><path d="M4 9V7a2 2 0 0 1 2-2h12l-3-3M20 15v2a2 2 0 0 1-2 2H6l3 3" /></svg>);
 export const VerifiedIcon = (p: P) => (
   <svg width={16} height={16} viewBox="0 0 24 24" aria-hidden {...p}>
     <path fill="#3b9cff" d="m12 2 2.4 1.8 3-.2 1 2.8 2.6 1.6-.7 2.9L21.4 14l-2 2.2-.2 3-2.9.6L14.6 22 12 20.6 9.4 22l-1.7-2.2-2.9-.6-.2-3L2.6 14l1.1-3.1L3 8l2.6-1.6 1-2.8 3 .2z" />
