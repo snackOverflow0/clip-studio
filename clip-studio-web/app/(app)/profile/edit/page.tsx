@@ -1,14 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import Avatar from "@/components/Avatar";
 import { useAuth } from "@/lib/auth";
-import { updateProfile } from "@/lib/data";
+import { deleteAvatar, updateProfile, uploadAvatar } from "@/lib/data";
 import { me as sampleMe } from "@/lib/mock";
+import { squarePhoto } from "@/lib/photo";
 
-// Edit name, username and bio. Saved to your Supabase profile when signed in.
+// Edit photo, name, username and bio. Saved to your Supabase profile when signed in.
 export default function EditProfilePage() {
   const router = useRouter();
   const { session, user, refreshProfile } = useAuth();
@@ -16,6 +17,10 @@ export default function EditProfilePage() {
   const [form, setForm] = useState({ displayName: me.displayName, username: me.username, bio: me.bio });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // undefined: keep the current photo; null: remove it. Nothing is uploaded until Save.
+  const [photo, setPhoto] = useState<{ blob: Blob; preview: string } | null | undefined>(undefined);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const avatarUrl = photo ? photo.preview : photo === null ? undefined : me.avatarUrl;
   const usernameOk = /^[a-z0-9_.]{3,24}$/.test(form.username);
 
   // When the real profile arrives (after sign-in loads), fill the form with it.
@@ -25,13 +30,39 @@ export default function EditProfilePage() {
     setForm({ displayName: user.displayName, username: user.username, bio: user.bio });
   }
 
+  const changePhoto = (next: typeof photo) => {
+    if (photo) URL.revokeObjectURL(photo.preview);
+    setPhoto(next);
+    setError("");
+  };
+
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const blob = await squarePhoto(file);
+      changePhoto({ blob, preview: URL.createObjectURL(blob) });
+    } catch (e) { setError(e instanceof Error ? e.message : "This photo can't be used."); }
+  };
+
   const save = async () => {
     if (!usernameOk) return;
     if (!session) { router.push("/profile"); return; }
     setBusy(true); setError("");
     try {
-      await updateProfile(session.user.id, { display_name: form.displayName.trim(), username: form.username, bio: form.bio.trim() });
+      const uid = session.user.id;
+      const uploaded = photo ? await uploadAvatar(uid, photo.blob) : null;
+      try {
+        await updateProfile(uid, {
+          display_name: form.displayName.trim(), username: form.username, bio: form.bio.trim(),
+          ...(photo !== undefined ? { avatar_url: uploaded } : {}),
+        });
+      } catch (e) {
+        deleteAvatar(uid, uploaded).catch(() => {}); // the profile still uses the old photo
+        throw e;
+      }
+      if (photo !== undefined) deleteAvatar(uid, user?.avatarUrl).catch(() => {});
       await refreshProfile();
+      changePhoto(undefined);
       router.push("/profile");
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't save."); } finally { setBusy(false); }
   };
@@ -41,8 +72,17 @@ export default function EditProfilePage() {
       <PageHeader title="Edit profile" back />
       <main className="no-scrollbar flex-1 overflow-y-auto px-5 py-6 lg:mx-auto lg:w-full lg:max-w-lg">
         <div className="flex flex-col items-center">
-          <Avatar user={{ ...me, displayName: form.displayName || me.displayName }} size={88} />
-          <button className="mt-2 text-sm font-semibold text-coral-ink">Change photo</button>
+          <Avatar user={{ ...me, avatarUrl, displayName: form.displayName || me.displayName }} size={88} />
+          <div className="mt-1 flex text-sm font-semibold">
+            <button type="button" onClick={() => fileInput.current?.click()} disabled={busy} className="px-3 py-2 text-coral-ink disabled:opacity-40">
+              {avatarUrl ? "Change photo" : "Add photo"}
+            </button>
+            {avatarUrl && (
+              <button type="button" onClick={() => changePhoto(null)} disabled={busy} className="px-3 py-2 text-muted disabled:opacity-40">Remove</button>
+            )}
+          </div>
+          <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Profile photo" className="hidden"
+            onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
         <form
           className="mt-6 space-y-4"

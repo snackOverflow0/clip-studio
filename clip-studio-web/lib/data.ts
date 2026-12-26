@@ -188,7 +188,7 @@ export async function fetchProfile(by: { username?: string; id?: string }): Prom
   return creatorFromProfile(p, (s as { followers: number; following: number; likes: number } | null) ?? undefined);
 }
 
-export async function updateProfile(userId: string, patch: { username?: string; display_name?: string; bio?: string }) {
+export async function updateProfile(userId: string, patch: { username?: string; display_name?: string; bio?: string; avatar_url?: string | null }) {
   if (!supabase) return;
   const { data, error } = await supabase.from("profiles").update(patch).eq("id", userId).select("id");
   if (error) {
@@ -198,6 +198,22 @@ export async function updateProfile(userId: string, patch: { username?: string; 
   }
   // The database skips edits from suspended accounts without an error.
   if (data.length === 0) throw new Error(SUSPENDED);
+}
+
+/** Uploads a profile photo and returns its address. Each photo gets a new name, so no one sees an old copy. */
+export async function uploadAvatar(userId: string, photo: Blob): Promise<string> {
+  if (!supabase) throw new Error("Supabase is not connected yet.");
+  const path = `${userId}/${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage.from("avatars").upload(path, photo, { contentType: "image/jpeg", cacheControl: "31536000" });
+  if (error) throw await refusal(error, userId, `The photo couldn't be uploaded: ${error.message}`);
+  return supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+}
+
+/** Deletes a photo this user uploaded. Photos from elsewhere, such as Google, are left alone. */
+export async function deleteAvatar(userId: string, url: string | null | undefined) {
+  if (!supabase || !url) return;
+  const folder = supabase.storage.from("avatars").getPublicUrl(`${userId}/`).data.publicUrl;
+  if (url.startsWith(folder)) await supabase.storage.from("avatars").remove([`${userId}/${url.slice(folder.length)}`]);
 }
 
 /** Accounts the user follows, most recently followed first. */

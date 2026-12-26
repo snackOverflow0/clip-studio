@@ -2,6 +2,19 @@
 
 Decisions and next steps for Clip Studio.
 
+## Profile photos (Dec 27, 2026)
+
+"Change photo" did nothing. You can now add, change and remove your photo in Edit profile.
+
+**Decisions**
+- The photo is cropped to the middle square and shrunk to 512 px in the browser (`lib/photo.ts`), so big phone photos fit
+  the 2 MB limit. This also removes hidden details such as where the photo was taken.
+- Nothing is uploaded until Save. The old photo is deleted after the new one is saved.
+- No database change was needed.
+
+**Known limits**
+- You can't choose which part of the photo is used.
+
 ## Replies to comments (Dec 27, 2026)
 
 The Reply button did nothing. It now opens a reply, and replies show under the comment they answer.
@@ -122,4 +135,4 @@ Views from shared clip links weren't saved at all.
 ## Next steps
 
 1. Try the editor, posting and caption ideas on a real iPhone and Android phone.
-2. Finish or hide the buttons that do nothing yet: Message, Change photo and Add sound on the camera page.
+2. Finish or hide the buttons that do nothing yet: Message, and Add sound on the camera page.
