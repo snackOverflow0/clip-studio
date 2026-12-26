@@ -2,7 +2,24 @@
 
 Decisions and next steps for Clip Studio.
 
-## Locked counters and suspensions (Dec 26, 2026, in review)
+## Real moderation and appeals (Dec 27, 2026)
+
+Before this, reports were saved but the moderation, appeal and admin pages only used sample data.
+
+**Decisions**
+- Staff pages open by role (moderator, admin) instead of an environment setting. The database checks the role too.
+- One appeal per removal and the answer is final, as in `docs/01-workflow.md`. If a restored clip is removed again,
+  that new removal can be appealed.
+- Creators see the reason for a removal and the decision, never who reported the clip.
+- Admins can't change their own role or suspend themselves, so the only admin can't get locked out.
+- Migration `0014` makes the database enforce these rules. **Not on the live database yet.** The app works before and after it.
+
+**Known limits**
+- A removed clip is hidden everywhere in the app, but someone who saved the direct video file link can still open it.
+- With one admin, that admin also answers appeals against their own removals.
+- The AR effect catalog in Admin is still a sample, so it is hidden on the live site.
+
+## Locked counters and suspensions (Dec 26, 2026, merged in PR 4)
 
 Before this, creators could set their own like and view totals, and suspended accounts could still comment and go live.
 
@@ -10,7 +27,7 @@ Before this, creators could set their own like and view totals, and suspended ac
 - Only the counting triggers can change totals. New clips and comments always start at zero, dated now.
 - Suspended accounts can still look around, save, report, appeal and delete their own things. They can't post,
   comment, like, follow, upload, go live, play duels or edit clips and their profile.
-- Migration `0013` must be run on the live database. **Not applied yet.** The app works before and after it.
+- Migration `0013` is on the live database (run Dec 27, 2026, Manila time).
 
 **Known limits**
 - Anyone can still send many views, because signed-out views count. That needs a rate limit.
@@ -55,5 +72,4 @@ Views from shared clip links weren't saved at all.
 
 ## Next steps
 
-1. Connect moderation and appeals to real data (large).
-2. Use real AI for caption suggestions (medium, may need a paid service).
+1. Use real AI for caption suggestions (medium, may need a paid service).

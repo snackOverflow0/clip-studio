@@ -23,8 +23,8 @@ Live: **https://clip-studio-nu.vercel.app**
 | **Live** | Go live with a title, viewer count, streaming chat, floating hearts, gifts and an end summary |
 | **Inbox** | Likes, comments, mentions, follows and moderation updates, with filters |
 | **Creator Studio** | Analytics with five charts: views over time, watch-through by clip, engagement breakdown, views by hour, top clips |
-| **Moderation** *(staff, hidden for now)* | Report queue, remove/dismiss with notes, creator appeals, and a full per-clip history of reports, decisions and appeals |
-| **Admin** *(staff, hidden for now)* | Accounts and roles, suspensions, and the AR effect catalog (web/mobile support, fallbacks) |
+| **Moderation** *(moderators and admins)* | Report queue, remove/dismiss with notes, creator appeals, and a full per-clip history of reports, decisions and appeals |
+| **Admin** *(admins)* | Accounts, roles and suspensions. The AR effect catalog is still a sample, shown only without Supabase |
 | **Themes** | Light and dark, following the device or your choice |
 
 ## Tech
@@ -49,9 +49,10 @@ and creates `clip-studio-web/.env.local`.
 (both are public by design; the data is protected by row-level security). Put the same two lines in
 `.env.local` for `npm run dev`. Never commit a `service_role` key.
 
-**Staff tools.** Moderation and Admin are kept out of the user app until the staff console is
-built: no links, and `/moderation` and `/admin` answer 404. To work on them locally, add
-`NEXT_PUBLIC_STAFF_TOOLS=1` to `clip-studio-web/.env.local`.
+**Staff tools.** `/moderation` opens for moderators and admins, and `/admin` for admins. Links to
+them show on your own profile. The database checks the role again on every read and decision.
+To make the first admin, run `update public.profiles set role = 'admin' where username = 'your-username';`
+in the Supabase SQL Editor.
 
 ### Keyboard shortcuts (feed)
 
