@@ -6,6 +6,7 @@ import type { Clip } from "@/lib/mock";
 import { creatorById } from "@/lib/mock";
 import { captionParts, clock, compact } from "@/lib/format";
 import { isTypingTarget } from "@/lib/keys";
+import { countsAsView, trackWatching, type Watched } from "@/lib/watch";
 import Avatar from "./Avatar";
 import PlayerControls from "./PlayerControls";
 import {
@@ -31,6 +32,8 @@ interface Props {
   onFollow: () => void;
   onOpenComments: () => void;
   onOpenShare: () => void;
+  /** Called when someone has watched this clip and moved on, or left the page. */
+  onWatched?: (w: Watched) => void;
 }
 
 // One clip in the feed.
@@ -40,7 +43,7 @@ interface Props {
 // along its bottom edge.
 export default function ClipCard({
   clip, active, muted, volume, speed, liked, saved, following, isOwn = false,
-  onToggleMute, onVolume, onSpeed, onLike, onSave, onFollow, onOpenComments, onOpenShare,
+  onToggleMute, onVolume, onSpeed, onLike, onSave, onFollow, onOpenComments, onOpenShare, onWatched,
 }: Props) {
   const creator = clip.creator ?? creatorById(clip.creatorId);
   const video = useRef<HTMLVideoElement>(null);
@@ -72,6 +75,32 @@ export default function ClipCard({
     v.volume = volume;
     v.playbackRate = speed;
   }, [muted, volume, speed]);
+
+  // Measure what was really watched, from when the clip comes on screen until it leaves, the
+  // page closes or the tab is hidden (phones may never come back from that).
+  const report = useRef(onWatched);
+  useEffect(() => { report.current = onWatched; });
+  useEffect(() => {
+    const v = video.current;
+    if (!v || !active) return;
+    let tracker: ReturnType<typeof trackWatching> | null = trackWatching(v, clip.durationSeconds);
+    const finish = () => {
+      const w = tracker?.stop();
+      tracker = null;
+      if (w && countsAsView(w)) report.current?.(w);
+    };
+    const onVisibility = () => {
+      if (document.hidden) finish();
+      else tracker ??= trackWatching(v, clip.durationSeconds);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", finish);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", finish);
+      finish();
+    };
+  }, [active, clip.id, clip.durationSeconds]);
 
   const togglePlay = () => {
     const v = video.current;
