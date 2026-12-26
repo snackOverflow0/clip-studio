@@ -25,6 +25,7 @@ type Filter = (typeof FILTERS)[number]["id"];
 const text: Record<string, string> = {
   like: "liked your clip.",
   comment: "commented:",
+  reply: "replied:",
   follow: "started following you.",
   mention: "mentioned you:",
   clip_removed: "Your clip was removed.",
@@ -57,7 +58,7 @@ export default function InboxPage() {
   const list = (all ?? []).filter((n) =>
     filter === "all" ? true
       : filter === "moderation" ? isSystem(n.type)
-      : filter === "comment" ? n.type === "comment" || n.type === "mention"
+      : filter === "comment" ? ["comment", "reply", "mention"].includes(n.type)
       : n.type === filter
   );
 

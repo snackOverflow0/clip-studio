@@ -45,6 +45,7 @@ export interface Comment {
   likes: number;
   ago: string;
   replies?: number;
+  parentId?: string | null; // the comment this one answers
 }
 
 export interface Notification {

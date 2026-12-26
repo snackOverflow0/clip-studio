@@ -42,6 +42,7 @@ interface CommentRow {
   id: string;
   clip_id: string;
   user_id: string;
+  parent_id: string | null;
   body: string;
   created_at: string;
   user: ProfileRow | null;
@@ -268,19 +269,21 @@ export async function recordShare(clipId: string, userId: string | null, channel
 
 // ------------------------------------------------------------------ comments
 
+const COMMENT_SELECT = "id, clip_id, user_id, parent_id, body, created_at, like_count, user:profiles!comments_user_id_fkey(id, username, display_name, bio, avatar_url)";
+const toComment = (r: CommentRow): Comment => ({
+  id: r.id, clipId: r.clip_id, userId: r.user_id, parentId: r.parent_id, body: r.body, likes: r.like_count ?? 0, ago: ago(r.created_at),
+  user: r.user ? creatorFromProfile(r.user) : undefined,
+});
+
+/** A clip's newest comments first, then the replies, oldest first. */
 export async function fetchComments(clipId: string): Promise<Comment[] | null> {
   if (!supabase) return null;
-  const { data } = await supabase
-    .from("comments")
-    .select("id, clip_id, user_id, body, created_at, like_count, user:profiles!comments_user_id_fkey(id, username, display_name, bio, avatar_url)")
-    .eq("clip_id", clipId)
-    .is("parent_id", null)
-    .order("created_at", { ascending: false })
-    .limit(100);
-  return ((data ?? []) as unknown as CommentRow[]).map((r) => ({
-    id: r.id, clipId: r.clip_id, userId: r.user_id, body: r.body, likes: r.like_count ?? 0, ago: ago(r.created_at),
-    user: r.user ? creatorFromProfile(r.user) : undefined,
-  }));
+  const comments = () => supabase!.from("comments").select(COMMENT_SELECT).eq("clip_id", clipId);
+  const [top, replies] = await Promise.all([
+    comments().is("parent_id", null).order("created_at", { ascending: false }).limit(100),
+    comments().not("parent_id", "is", null).order("created_at", { ascending: true }).limit(500),
+  ]);
+  return ([...(top.data ?? []), ...(replies.data ?? [])] as unknown as CommentRow[]).map(toComment);
 }
 
 /** Which of these comments the user has liked. */
@@ -298,10 +301,14 @@ export async function setCommentLiked(userId: string, commentId: string, on: boo
   if (error && !error.message.includes("duplicate")) throw new Error(error.message);
 }
 
-export async function addComment(clipId: string, userId: string, body: string) {
-  if (!supabase) return;
-  const { error } = await supabase.from("comments").insert({ clip_id: clipId, user_id: userId, body });
+/** Posts a comment, or a reply when `parentId` is set. Returns its id. */
+export async function addComment(clipId: string, userId: string, body: string, parentId: string | null = null): Promise<string> {
+  const id = crypto.randomUUID();
+  if (!supabase) return id;
+  const { error } = await supabase.from("comments").insert({ id, clip_id: clipId, user_id: userId, body, parent_id: parentId });
+  if (error?.code === "23503") throw new Error("That comment was deleted, so you can't reply to it.");
   if (error) throw await refusal(error, userId, "Comments are turned off for this clip.");
+  return id;
 }
 
 // ------------------------------------------------------------------ uploads

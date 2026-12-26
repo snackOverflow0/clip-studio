@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Avatar from "./Avatar";
 import { HeartIcon, SmileIcon, XIcon } from "./icons";
 import { useAuth } from "@/lib/auth";
@@ -22,6 +22,9 @@ export default function CommentsSheet({
   const [likedBefore, setLikedBefore] = useState<Set<string>>(new Set()); // your likes already counted in c.likes
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [replyTo, setReplyTo] = useState<Comment | null>(null);
+  const [open, setOpen] = useState<Record<string, boolean>>({}); // comments whose replies are all shown
+  const input = useRef<HTMLInputElement>(null);
 
   // Parents key this component by clip id, so the list starts empty (spinner) for each clip.
   useEffect(() => {
@@ -49,19 +52,63 @@ export default function CommentsSheet({
   if (!clip) return null;
   const closed = clip.allowComments === false;
 
+  // Replies sit under the comment that started the thread, however deep they go.
+  const byId = new Map((list ?? []).map((c) => [c.id, c]));
+  const rootOf = (c: Comment) => {
+    let root = c;
+    while (root.parentId && byId.has(root.parentId)) root = byId.get(root.parentId)!;
+    return root;
+  };
+  const threads = (list ?? []).filter((c) => !c.parentId);
+  const replies = new Map<string, Comment[]>();
+  for (const c of list ?? []) if (c.parentId) replies.set(rootOf(c).id, [...(replies.get(rootOf(c).id) ?? []), c]);
+  const authorOf = (c: Comment) => c.user ?? creatorById(c.userId);
+
+  const startReply = (c: Comment) => requireAuth(() => { setReplyTo(c); setError(""); input.current?.focus(); });
+
   const send = () => requireAuth(async () => {
     const body = text.trim();
     if (!body || !user || !session) return;
     setBusy(true); setError("");
     try {
-      if (live) await addComment(clip.id, session.user.id, body);
-      setList((l) => [{ id: `new-${Date.now()}`, clipId: clip.id, userId: user.id, user, body, likes: 0, ago: "now" }, ...(l ?? [])]);
-      setText("");
+      const id = live ? await addComment(clip.id, session.user.id, body, replyTo?.id) : `new-${Date.now()}`;
+      const added: Comment = { id, clipId: clip.id, userId: user.id, user, parentId: replyTo?.id ?? null, body, likes: 0, ago: "now" };
+      setList((l) => replyTo ? [...(l ?? []), added] : [added, ...(l ?? [])]);
+      if (replyTo) setOpen((o) => ({ ...o, [rootOf(replyTo).id]: true }));
+      setText(""); setReplyTo(null);
       onPosted?.(clip.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't post your comment.");
     } finally { setBusy(false); }
   });
+
+  const row = (c: Comment, size: number, answers?: Comment) => {
+    const u = authorOf(c);
+    const on = !!liked[c.id];
+    const count = c.likes + (on ? 1 : 0) - (likedBefore.has(c.id) ? 1 : 0);
+    return (
+      <div className="flex gap-3">
+        <Avatar user={u} size={size} />
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold text-muted">{u.username}</p>
+          <p className="mt-0.5 break-words text-sm leading-snug">
+            {answers && <span className="font-semibold text-muted">@{authorOf(answers).username} </span>}{c.body}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            {c.ago}
+            {!closed && <> · <button onClick={() => startReply(c)} aria-label={`Reply to ${u.username}`} className="-my-2 py-2 font-semibold">Reply</button></>}
+          </p>
+        </div>
+        <button onClick={() => requireAuth(() => {
+          setLiked((l) => ({ ...l, [c.id]: !on }));
+          if (live && session) setCommentLiked(session.user.id, c.id, !on).catch(() => setLiked((l) => ({ ...l, [c.id]: on })));
+        })} className="flex flex-col items-center text-muted" aria-label={on ? "Unlike comment" : "Like comment"} aria-pressed={on}>
+          <HeartIcon width={16} height={16} filled={on} className={on ? "text-coral-ink" : ""} />
+          <span className="text-[11px]">{compact(Math.max(0, count))}</span>
+        </button>
+      </div>
+    );
+  };
 
   const body = (
       <>
@@ -74,36 +121,41 @@ export default function CommentsSheet({
         <ul className="no-scrollbar min-h-40 flex-1 space-y-5 overflow-y-auto px-5 pb-4 pt-2">
           {list === null && <li className="py-10 text-center"><span className="inline-block size-6 animate-spin rounded-full border-2 border-coral border-t-transparent" /></li>}
           {list?.length === 0 && <li className="py-10 text-center text-sm text-muted">{closed ? "Comments are turned off." : "No comments yet. Start the conversation."}</li>}
-          {list?.map((c) => {
-            const u = c.user ?? creatorById(c.userId);
-            const on = !!liked[c.id];
-            const count = c.likes + (on ? 1 : 0) - (likedBefore.has(c.id) ? 1 : 0);
+          {threads.map((c) => {
+            const under = replies.get(c.id) ?? [];
+            const shown = open[c.id] ? under : under.slice(0, 1);
             return (
-              <li key={c.id} className="flex gap-3">
-                <Avatar user={u} size={36} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-muted">{u.username}</p>
-                  <p className="mt-0.5 text-sm leading-snug">{c.body}</p>
-                  <p className="mt-1 text-xs text-muted">{c.ago} · <button className="font-semibold">Reply</button></p>
-                </div>
-                <button onClick={() => requireAuth(() => {
-                  setLiked((l) => ({ ...l, [c.id]: !on }));
-                  if (live && session) setCommentLiked(session.user.id, c.id, !on).catch(() => setLiked((l) => ({ ...l, [c.id]: on })));
-                })} className="flex flex-col items-center text-muted" aria-label={on ? "Unlike comment" : "Like comment"} aria-pressed={on}>
-                  <HeartIcon width={16} height={16} filled={on} className={on ? "text-coral-ink" : ""} />
-                  <span className="text-[11px]">{compact(Math.max(0, count))}</span>
-                </button>
+              <li key={c.id}>
+                {row(c, 36)}
+                {under.length > 0 && (
+                  <ul className="mt-4 space-y-4 pl-12">
+                    {shown.map((r) => <li key={r.id}>{row(r, 28, r.parentId !== c.id ? byId.get(r.parentId!) : undefined)}</li>)}
+                    {under.length > 1 && (
+                      <li>
+                        <button onClick={() => setOpen((o) => ({ ...o, [c.id]: !o[c.id] }))} aria-expanded={!!open[c.id]} className="py-1 text-xs font-semibold text-muted">
+                          {open[c.id] ? "Hide replies" : `View ${under.length - 1} more ${under.length === 2 ? "reply" : "replies"}`}
+                        </button>
+                      </li>
+                    )}
+                  </ul>
+                )}
               </li>
             );
           })}
         </ul>
 
         {error && <p className="px-5 pb-2 text-xs text-coral-ink">{error}</p>}
+        {!closed && replyTo && (
+          <div className="flex items-center justify-between border-t border-line px-5 py-1.5 text-xs text-muted">
+            <span className="min-w-0 truncate">Replying to <span className="font-semibold text-fg">{authorOf(replyTo).username}</span></span>
+            <button onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="-mr-2 rounded-full p-2"><XIcon width={14} height={14} /></button>
+          </div>
+        )}
         {closed ? null : session && user ? (
-          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2 border-t border-line px-4 py-3 pb-[max(env(safe-area-inset-bottom),12px)]">
+          <form onSubmit={(e) => { e.preventDefault(); send(); }} className={`flex items-center gap-2 ${replyTo ? "" : "border-t border-line"} px-4 py-3 pb-[max(env(safe-area-inset-bottom),12px)]`}>
             <Avatar user={user} size={32} />
             <div className="flex flex-1 items-center rounded-full bg-surface px-4">
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a comment..." aria-label="Add a comment" maxLength={500}
+              <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={replyTo ? "Add a reply..." : "Add a comment..."} aria-label={replyTo ? "Add a reply" : "Add a comment"} maxLength={500}
                 className="h-10 flex-1 bg-transparent text-sm outline-none placeholder:text-muted" />
               <SmileIcon width={20} height={20} className="text-muted" />
             </div>
