@@ -2,7 +2,24 @@
 
 Decisions and next steps for Clip Studio.
 
-## Real moderation and appeals (Dec 27, 2026)
+## Caption ideas from what the clip shows (Dec 27, 2026)
+
+Before this, "AI suggestions" matched typed words against five fixed lists and never looked at the video.
+
+**Decisions**
+- A small image model (TinyCLIP, MIT licence) looks at six moments of the clip in the browser. It is free, needs no key,
+  and the video isn't sent anywhere. A paid AI service would write freer captions, but it adds cost and a secret key.
+- The model picks from 64 subjects in `lib/subjects.json`, each with hand-written captions and hashtags.
+  So the AI recognises the clip; it doesn't write new sentences.
+- When it isn't sure, or can't load, the page says so and shows general ideas.
+- To add subjects, edit `lib/subjects.json` and run `tools/caption-ai/build.py`.
+
+**Known limits**
+- The first use downloads about 13 MB (9 MB model, about 4 MB runtime from jsDelivr).
+- It misses unusual shots and subjects that aren't on the list, and can be wrong.
+- Not yet tried on a real iPhone or Android phone.
+
+## Real moderation and appeals (Dec 27, 2026, merged in PR 5)
 
 Before this, reports were saved but the moderation, appeal and admin pages only used sample data.
 
@@ -72,4 +89,7 @@ Views from shared clip links weren't saved at all.
 
 ## Next steps
 
-1. Use real AI for caption suggestions (medium, may need a paid service).
+1. Run migration `0014` on the live database and choose the first admin.
+2. Try the editor, posting and caption ideas on a real iPhone and Android phone.
+3. Limit how often signed-out visitors can add views.
+4. Finish or hide the buttons that do nothing yet: Reply, Message, Change photo and Add sound on the camera page.
