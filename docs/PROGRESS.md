@@ -2,6 +2,17 @@
 
 Decisions and next steps for Clip Studio.
 
+## Add sound on the camera page (Dec 27, 2026)
+
+"Add sound" did nothing. It now opens the same five tracks as the editor.
+
+**Decisions**
+- Tapping a sound plays it. While recording, it plays from the start so you can move to it.
+- The microphone is off when a sound is picked. Otherwise the music from the speakers would be recorded too and heard twice.
+  To talk over music, record without a sound and add music in the editor.
+- The sound carries over to the editor, where it can be changed or removed.
+- No database change was needed.
+
 ## Profile photos (Dec 27, 2026)
 
 "Change photo" did nothing. You can now add, change and remove your photo in Edit profile.
@@ -135,4 +146,4 @@ Views from shared clip links weren't saved at all.
 ## Next steps
 
 1. Try the editor, posting and caption ideas on a real iPhone and Android phone.
-2. Finish or hide the buttons that do nothing yet: Message, and Add sound on the camera page.
+2. Finish or hide the buttons that do nothing yet: Message.

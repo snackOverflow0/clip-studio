@@ -89,11 +89,16 @@ function build(track: Track): Promise<AudioBuffer> {
 /** How loud music is next to the clip's own sound. */
 export const MUSIC_VOLUME = 0.7;
 
-/** Plays a track along with the editor preview. */
+/** Plays a track along with the camera or the editor preview. */
 export class MusicPreview {
   private ctx: AudioContext | null = null;
   private source: AudioBufferSourceNode | null = null;
   private turn = 0;
+
+  /** Call from a tap when the music starts later, such as after a countdown. */
+  allow() {
+    (this.ctx ??= new AudioContext()).resume().catch(() => {});
+  }
 
   /** Starts the track `offset` seconds in. Call from a tap, so the browser allows sound. */
   async play(name: string | null, offset: number) {
@@ -101,8 +106,8 @@ export class MusicPreview {
     const loading = name ? loadTrack(name) : null;
     if (!loading) return;
     const turn = this.turn;
-    const ctx = (this.ctx ??= new AudioContext());
-    ctx.resume().catch(() => {});
+    this.allow();
+    const ctx = this.ctx!;
     const buffer = await loading;
     if (turn !== this.turn) return; // stopped or restarted while the track was loading
     this.source = startLoop(ctx, buffer, ctx.destination, offset);

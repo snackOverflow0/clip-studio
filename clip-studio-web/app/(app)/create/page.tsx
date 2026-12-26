@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MusicIcon, RotateIcon, SparklesIcon, UploadIcon, XIcon, RadioIcon } from "@/components/icons";
+import MusicSheet from "@/components/MusicSheet";
 import { EFFECTS, drawFrame, type Effect } from "@/lib/effects";
 import { MAX_SECONDS, readDuration, setDraft } from "@/lib/draft";
 import { detectFace, loadFaceDetector, smoothBox } from "@/lib/faceTracker";
+import { MusicPreview } from "@/lib/music";
 import type { FaceBox } from "@/lib/effects";
 
 type CamState = "starting" | "ready" | "denied" | "unsupported";
@@ -31,6 +33,7 @@ export default function CreatePage() {
   const detector = useRef<Awaited<ReturnType<typeof loadFaceDetector>>>(null);
   const face = useRef<FaceBox | null>(null);
   const frameNo = useRef(0);
+  const music = useRef<MusicPreview | null>(null);
 
   const [cam, setCam] = useState<CamState>("starting");
   const [facing, setFacing] = useState<"user" | "environment">("user");
@@ -41,6 +44,8 @@ export default function CreatePage() {
   const [timer, setTimer] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [sound, setSound] = useState<string | null>(null);
+  const [soundOpen, setSoundOpen] = useState(false);
   // Face tracking loads once, the first time a face effect is picked; what the badge shows
   // follows from that and the current effect.
   const [tracker, setTracker] = useState<"idle" | "ready" | "failed">("idle");
@@ -90,6 +95,16 @@ export default function CreatePage() {
   // Stop the camera when leaving the page.
   useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
 
+  useEffect(() => () => { music.current?.close(); music.current = null; }, []);
+
+  // Picking a sound plays it. It stops with the sheet, and plays again from the start while recording.
+  const pickSound = (name: string | null) => {
+    setSound(name);
+    music.current ??= new MusicPreview();
+    music.current.play(name, 0).catch(() => {});
+  };
+  const closeSounds = useCallback(() => { setSoundOpen(false); music.current?.stop(); }, []);
+
   // Draw the camera + effect onto the canvas every frame. The canvas is what gets recorded.
   useEffect(() => {
     let raf = 0;
@@ -123,10 +138,10 @@ export default function CreatePage() {
     setDraft({
       url, mimeType: blob.type || "video/webm", duration,
       trimStart: 0, trimEnd: Math.min(duration, MAX_SECONDS),
-      effect: effectRef.current.slug, filter: "none", overlay: "none", texts: [], stickers: [], sound: null, source,
+      effect: effectRef.current.slug, filter: "none", overlay: "none", texts: [], stickers: [], sound, source,
     });
     router.push("/create/edit");
-  }, [router]);
+  }, [router, sound]);
 
   const beginRecording = () => {
     const c = canvas.current;
@@ -134,13 +149,16 @@ export default function CreatePage() {
     const mimeType = pickMimeType();
     if (!mimeType) { setError("Recording isn't supported in this browser. Try uploading a video instead."); return; }
     const out = c.captureStream(30);
-    stream.current.getAudioTracks().forEach((t) => out.addTrack(t));
+    // With a sound, the microphone stays off: it would record the music from the speakers, and
+    // the finished clip gets the music added cleanly anyway.
+    if (!sound) stream.current.getAudioTracks().forEach((t) => out.addTrack(t));
     const rec = new MediaRecorder(out, { mimeType, videoBitsPerSecond: 2_500_000 });
     chunks.current = [];
     rec.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
     rec.onstop = () => finish(new Blob(chunks.current, { type: mimeType.split(";")[0] }), "camera");
     recorder.current = rec;
     rec.start(250);
+    if (sound) (music.current ??= new MusicPreview()).play(sound, 0).catch(() => {});
     startedAt.current = performance.now();
     setElapsed(0);
     setRecording(true);
@@ -150,12 +168,14 @@ export default function CreatePage() {
   function stopRecording() {
     recordedSecs.current = Math.min((performance.now() - startedAt.current) / 1000, MAX_SECONDS);
     if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
+    music.current?.stop();
     setRecording(false);
   }
 
   const onRecordPress = () => {
     if (recording) return stopRecording();
     if (countdown) return;
+    if (sound) (music.current ??= new MusicPreview()).allow();
     if (!timer) return beginRecording();
     let n = 3;
     setCountdown(n);
@@ -204,9 +224,12 @@ export default function CreatePage() {
       {/* Top bar */}
       <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),14px)]">
         <Link href="/" aria-label="Close" className="grid size-9 place-items-center rounded-full bg-black/30"><XIcon width={20} height={20} /></Link>
-        <button className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-1.5 text-sm font-semibold backdrop-blur">
-          <MusicIcon width={15} height={15} /> Add sound
-        </button>
+        {!recording && (
+          <button onClick={() => setSoundOpen(true)} disabled={countdown > 0} aria-label={sound ? `Sound: ${sound}. Change sound` : "Add sound"}
+            className="inline-flex items-center gap-1.5 rounded-full bg-black/40 px-3.5 py-2 text-sm font-semibold backdrop-blur disabled:opacity-40">
+            <MusicIcon width={15} height={15} /> {sound ?? "Add sound"}
+          </button>
+        )}
         <span className="w-9" />
       </div>
 
@@ -277,9 +300,12 @@ export default function CreatePage() {
           </Link>
         </div>
         <p className="mt-3 text-center text-[11px] text-white/70">
-          {recording ? "Tap to stop" : `Tap to record · up to ${MAX_SECONDS}s${effect.kind === "face_filter" ? " · AR face effect" : ""}`}
+          {recording ? "Tap to stop" : `Tap to record · up to ${MAX_SECONDS}s${effect.kind === "face_filter" ? " · AR face effect" : ""}${sound ? " · mic off" : ""}`}
         </p>
       </div>
+
+      <MusicSheet open={soundOpen} title="Add sound" none="No sound (use the microphone)" selected={sound} onPick={pickSound} onClose={closeSounds}
+        note="Tap to listen. The sound plays while you record, and the microphone stays off." />
 
       <input ref={fileInput} type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden"
         onChange={(e) => onUpload(e.target.files?.[0])} />
