@@ -14,14 +14,15 @@ Live: **https://clip-studio-nu.vercel.app**
 |---|---|
 | **Feed** | Swipeable For You / Following / Live feeds, autoplay, tap to pause, double-tap to like, comments, save, share, report. On computers each clip plays on a stage that glows with the clip's own colours, with a player bar (seek, speed, volume, full screen) and comments docked beside it |
 | **Explore** | Category chips (Trending, Dance, Food, Travel, Gaming, Tech), a wide grid with hover previews, search for clips, people and hashtags, hashtag pages |
-| **Profiles** | Photo, stats and bio; Videos, Favorites and Liked tabs; Latest / Popular / Oldest sort; copy profile link |
+| **Profiles** | Photo, stats and bio; Videos, Favorites and Liked tabs; Latest / Popular / Oldest sort; copy profile link; add, change or remove your photo |
 | **Create** | Camera recording up to 30 s with a progress ring, 3 s timer, camera flip, upload (MP4/WebM/MOV up to 50 MB) |
 | **AR effects** | Live face tracking (MediaPipe FaceDetector, in the browser) for face filters, plus color grades and overlays; falls back to a fixed position on devices that can't run it |
 | **Edit Video** | Trim (filmstrip with handles, 30 s max), text, stickers, effects, filters, music, undo/redo. Edits are saved into the video in the browser before it uploads |
 | **Publish** | Cover picker, caption and hashtag ideas from an AI that looks at the clip in the browser, optional location tag, comments on/off |
 | **Laser Tag duels** | Real-life laser tag with the camera: body tracking (MediaPipe pose) outlines people, a shot hits when the crosshair is on someone. Make a room, share the 6-letter code, play a 30 s – 2 min round live over Supabase Realtime; the result is saved. `/duel?demo` plays between two tabs without an account |
 | **Live** | Go live with a title, viewer count, streaming chat, floating hearts, gifts and an end summary |
-| **Inbox** | Likes, comments, mentions, follows and moderation updates, with filters |
+| **Inbox** | Likes, comments, replies, follows and moderation updates, with filters |
+| **Messages** | Private one-to-one messages with live updates, "Seen", blocking and spam limits |
 | **Creator Studio** | Analytics with five charts: views over time, watch-through by clip, engagement breakdown, views by hour, top clips |
 | **Moderation** *(moderators and admins)* | Report queue, remove/dismiss with notes, creator appeals, and a full per-clip history of reports, decisions and appeals |
 | **Admin** *(admins)* | Accounts, roles and suspensions. The AR effect catalog is still a sample, shown only without Supabase |
@@ -80,7 +81,7 @@ docs/
 implementation/       build plan and progress (PLAN.md)
 clip-studio-mobile/   Expo app (planned)
 clip-studio-web/      Next.js web app
-  app/(app)/          screens: feed, discover, create, live, inbox, profile, studio, moderation, admin
+  app/(app)/          screens: feed, discover, create, live, inbox, messages, profile, studio, moderation, admin
   components/         shared UI
   lib/                sample data, effects + face tracking, drafts, filters, moderation logic
   public/samples/     bundled sample clips

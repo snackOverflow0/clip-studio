@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "./Avatar";
 import ClipTile from "./ClipTile";
@@ -18,6 +19,7 @@ type Sort = "latest" | "popular" | "oldest";
 // `realClips` is set for profiles loaded from Supabase; sample profiles use the sample clips.
 export default function ProfileView({ user, isMe = false, realClips }: { user: Creator; isMe?: boolean; realClips?: Clip[] }) {
   const { session, role, requireAuth, signOut } = useAuth();
+  const router = useRouter();
   const live = realClips !== undefined;
   const [tab, setTab] = useState<Tab>("clips");
   const [sort, setSort] = useState<Sort>("latest");
@@ -93,7 +95,8 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
                 >
                   {following ? "Following" : "Follow"}
                 </button>
-                <button className="flex-1 rounded-lg bg-surface px-6 py-2 text-[15px] font-semibold hover:bg-surface-2 lg:flex-none">Message</button>
+                <button onClick={() => requireAuth(() => router.push(`/messages/${user.username}`))}
+                  className="flex-1 rounded-lg bg-surface px-6 py-2 text-[15px] font-semibold hover:bg-surface-2 lg:flex-none">Message</button>
               </>
             )}
             <button onClick={copyLink} aria-label="Copy profile link" className="grid size-10 shrink-0 place-items-center rounded-lg bg-surface hover:bg-surface-2">
