@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ClipCard from "@/components/ClipCard";
 import CommentsSheet from "@/components/CommentsSheet";
 import ShareSheet from "@/components/ShareSheet";
 import { ArrowLeftIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
-import { fetchClip, fetchEngagement, setFollowing, setLiked, setSaved } from "@/lib/data";
+import { fetchClip, fetchEngagement, recordView, setFollowing, setLiked, setSaved } from "@/lib/data";
 import { clipById, type Clip } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
 import { DESKTOP, useMediaQuery } from "@/lib/useMediaQuery";
@@ -31,6 +31,7 @@ export default function ClipView() {
   const [following, setF] = useState(false);
   const [comments, setComments] = useState(false);
   const [share, setShare] = useState(false);
+  const viewed = useRef<string | null>(null); // one view each time the page is opened
 
   useEffect(() => {
     const sample = clipById(id ?? "");
@@ -101,6 +102,11 @@ export default function ClipView() {
         })}
         onOpenComments={() => setComments((c) => !c)}
         onOpenShare={() => setShare(true)}
+        onWatched={(w) => {
+          if (!live || viewed.current === clip.id) return;
+          viewed.current = clip.id;
+          recordView(clip.id, session, w).catch(() => {});
+        }}
       />
       </div>
       <CommentsSheet

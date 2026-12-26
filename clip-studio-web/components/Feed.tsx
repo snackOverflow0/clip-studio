@@ -13,6 +13,7 @@ import { fetchEngagement, fetchFeed, recordView, setFollowing, setLiked, setSave
 import { clips as sampleClips, type Clip } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
 import { isTypingTarget } from "@/lib/keys";
+import type { Watched } from "@/lib/watch";
 import { DESKTOP, useMediaQuery } from "@/lib/useMediaQuery";
 
 const SAMPLE_FOLLOWING = new Set(["u3", "u5", "u4"]);
@@ -81,16 +82,12 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
     return () => io.disconnect();
   }, [list]);
 
-  // Count a view once a real clip has been on screen for 2 seconds.
-  useEffect(() => {
-    const clip = list?.[active];
-    if (!clip || usingSamples || viewed.current.has(clip.id)) return;
-    const t = window.setTimeout(() => {
-      viewed.current.add(clip.id);
-      recordView(clip.id, uid, Math.min(2, clip.durationSeconds), false).catch(() => {});
-    }, 2000);
-    return () => window.clearTimeout(t);
-  }, [active, list, usingSamples, uid]);
+  // One view per clip each time the feed is opened, saved when you move on from the clip.
+  const watched = (clip: Clip, w: Watched) => {
+    if (usingSamples || viewed.current.has(clip.id)) return;
+    viewed.current.add(clip.id);
+    recordView(clip.id, session, w).catch(() => {});
+  };
 
   // Feed shortcuts: Up/Down move between clips, M toggles sound, C opens comments.
   const keyState = useRef({ list, active, commentsFor });
@@ -218,6 +215,7 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
                 onFollow={() => follow(clip)}
                 onOpenComments={() => setCommentsFor((c) => (desktop && c ? null : clip))}
                 onOpenShare={() => setShareFor(clip)}
+                onWatched={(w) => watched(clip, w)}
               />
             </div>
           ))}

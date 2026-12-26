@@ -2,7 +2,9 @@
 // When Supabase is configured every screen uses only this real data. Without it (local
 // development with no .env.local) functions return null or nothing and screens use the samples.
 
-import { supabase } from "./supabase";
+import type { Session } from "@supabase/supabase-js";
+import { insertWhileLeaving, supabase } from "./supabase";
+import type { Watched } from "./watch";
 import type { Clip, Comment, Creator } from "./mock";
 
 export interface ProfileRow {
@@ -228,11 +230,11 @@ export async function setFollowing(userId: string, targetId: string, on: boolean
   if (error && !error.message.includes("duplicate")) throw new Error(error.message);
 }
 
-export async function recordView(clipId: string, viewerId: string | null, watchedSeconds: number, completed: boolean) {
-  if (!supabase) return;
-  await supabase.from("views").insert({
-    clip_id: clipId, viewer_id: viewerId, watched_seconds: Math.min(60, Math.round(watchedSeconds * 100) / 100), completed, platform: "web",
-  });
+/** Saves one view when someone is done with a clip: seconds watched and whether they saw the end. */
+export async function recordView(clipId: string, session: Session | null, { seconds, completed }: Watched) {
+  await insertWhileLeaving("views", {
+    clip_id: clipId, viewer_id: session?.user.id ?? null, watched_seconds: Math.min(60, Math.round(seconds * 100) / 100), completed, platform: "web",
+  }, session?.access_token ?? null);
 }
 
 export async function recordShare(clipId: string, userId: string | null, channel: "link" | "native" | "other") {
