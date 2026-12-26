@@ -11,6 +11,7 @@ psql -d clip_test -f checks/scenario.sql
 psql -d clip_test -f checks/guards.sql      # fake counts and suspended accounts
 psql -d clip_test -f checks/moderation.sql  # reports, removals and appeals
 psql -d clip_test -f checks/views.sql       # limits on views and shares
+psql -d clip_test -f checks/replies.sql     # replies to comments (run after views.sql)
 ```
 
 Lines marked `-- expect error` should print an error: those are the security rules working.
