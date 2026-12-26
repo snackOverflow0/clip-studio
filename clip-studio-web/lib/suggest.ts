@@ -1,31 +1,53 @@
-// Caption and hashtag suggestions.
-// Runs locally for now (keyword + context based). When the backend is connected this is where the
-// call to the AI suggestion endpoint goes; the UI already treats it as async.
+// Caption and hashtag suggestions. An image model in the browser recognises what the clip shows
+// (lib/recognise.ts); words already typed and the location add to that.
 
-import { trendingTags } from "./mock";
+import { recognise, type Subject } from "./recognise";
+import subjects from "./subjects.json";
 
-interface Context { caption: string; sound: string | null; location: string | null; effect: string; filter: string }
+export interface Suggestions {
+  captions: string[];
+  hashtags: string[];
+  note: string;   // what the ideas are based on, shown above them
+  round: number;  // goes up with each Refresh
+}
 
-const THEMES: { words: RegExp; captions: string[]; tags: string[] }[] = [
-  { words: /sunset|beach|surf|sea|wave|la union|ocean/i, captions: ["Chasing sunsets 🌅", "Salt water, warm hearts 🌊", "Golden hour hits different"], tags: ["sunset", "beachvibes", "LaUnion", "travelph"] },
-  { words: /food|eat|street|ramen|coffee|cafe|binondo/i, captions: ["Taste test: 10/10 🍜", "Found the best spot in town", "Come eat with me!"], tags: ["foodtrip", "foodie", "streetfood", "eatlocal"] },
-  { words: /dance|move|challenge|music|song/i, captions: ["Try this challenge 💃", "Couldn't stop dancing to this", "Learn it in 10 seconds"], tags: ["dance", "challenge", "dancechallenge", "fyp"] },
-  { words: /code|coding|dev|build|app|next/i, captions: ["Building in public, day 1 👨‍💻", "Ship it! 🚀", "From idea to app"], tags: ["coding", "buildinpublic", "devlife", "webdev"] },
-  { words: /game|gaming|clutch|rank/i, captions: ["That clutch though 🔥", "Ranked grind continues", "GG only"], tags: ["gaming", "clutch", "gamer", "fyp"] },
-];
+const GENERAL = {
+  captions: ["Little moments, big vibes ✨", "Had to share this one", "Wait for it...", "POV: you were there", "Saving this one for later", "No context needed"],
+  tags: ["fyp", "ClipStudio"],
+};
 
-const GENERIC = { captions: ["Create. Edit. Share. ✨", "Little moments, big vibes", "POV: you found your new favorite clip"], tags: ["fyp", "ClipStudio", "GoodVibes", "foryou"] };
+/** Subjects named in the caption or place, such as "surf" or "#coffee". */
+function mentioned(text: string): Subject[] {
+  const words = new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+  return subjects.filter((s) => s.name && (words.has(s.name) || s.tags.some((t) => words.has(t))));
+}
 
-export async function suggestCaption(ctx: Context): Promise<{ captions: string[]; hashtags: string[] }> {
-  await new Promise((r) => setTimeout(r, 650)); // feels like a request; replaced by the real call later
-  const haystack = [ctx.caption, ctx.sound, ctx.location, ctx.effect, ctx.filter].filter(Boolean).join(" ");
-  const theme = THEMES.find((t) => t.words.test(haystack));
-  const pick = theme ?? GENERIC;
-  const used = new Set((ctx.caption.match(/#(\w+)/g) ?? []).map((t) => t.slice(1).toLowerCase()));
-  const extra = [ctx.effect !== "none" ? ctx.effect.replace(/-/g, "") : null, ctx.location ? ctx.location.split(",")[0].replace(/\s+/g, "") : null];
-  const hashtags = [...pick.tags, ...extra, ...trendingTags.slice(0, 3).map((t) => t.tag)]
-    .filter((t): t is string => !!t)
-    .filter((t, i, a) => a.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i && !used.has(t.toLowerCase()))
+export async function suggestCaption({ caption, location, frames, round }: {
+  caption: string; location: string | null; frames: Float32Array[]; round: number;
+}): Promise<Suggestions> {
+  let seen: Subject[] = [];
+  let note = "The AI isn't sure what this clip shows, so these are general ideas.";
+  try {
+    seen = await recognise(frames);
+    if (seen.length) note = `Looks like: ${seen.map((s) => s.name).join(", ")}`;
+  } catch {
+    note = "The AI couldn't load, so these are general ideas. Check your connection and try again.";
+  }
+  const typed = mentioned(`${caption} ${location ?? ""}`).slice(0, 2);
+  if (!seen.length && typed.length) note = `Based on what you wrote: ${typed.map((s) => s.name).join(", ")}`;
+  const about = [...new Set([...seen, ...typed])];
+
+  // Three at a time, moving on with each Refresh. Few specific ideas are topped up with general ones.
+  const pool = about.flatMap((s) => s.captions);
+  if (pool.length < 6) pool.push(...GENERAL.captions.slice(0, 6 - pool.length));
+  const captions = [0, 1, 2].map((i) => pool[(round * 3 + i) % pool.length]);
+
+  const used = new Set((caption.match(/#[\p{L}\p{N}_]+/gu) ?? []).map((t) => t.slice(1).toLowerCase()));
+  // A place name makes a tag, map coordinates don't.
+  const place = location?.split(",")[0].replace(/[^\p{L}\p{N}]+/gu, "") ?? "";
+  const tags = [...about.flatMap((s) => s.tags), ...(/\p{L}/u.test(place) ? [place] : []), ...GENERAL.tags];
+  const hashtags = tags
+    .filter((t, i) => tags.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i && !used.has(t.toLowerCase()))
     .slice(0, 8);
-  return { captions: pick.captions, hashtags };
+  return { captions, hashtags, note, round };
 }
