@@ -111,6 +111,14 @@ function clipFromRow(r: ClipRow): Clip {
   };
 }
 
+/** What to tell someone when the database refuses to save something. */
+export async function refusal(error: { message: string }, userId: string, otherwise = error.message): Promise<Error> {
+  if (!supabase || !error.message.includes("row-level")) return new Error(error.message);
+  const { data } = await supabase.from("profiles").select("is_suspended").eq("id", userId).maybeSingle();
+  return new Error(data?.is_suspended ? SUSPENDED : otherwise);
+}
+const SUSPENDED = "Your account is suspended, so you can't do this.";
+
 // ------------------------------------------------------------------ feeds and clips
 
 /** For You: newest published clips. Following: clips from people `userId` follows. */
@@ -167,12 +175,14 @@ export async function fetchProfile(by: { username?: string; id?: string }): Prom
 
 export async function updateProfile(userId: string, patch: { username?: string; display_name?: string; bio?: string }) {
   if (!supabase) return;
-  const { error } = await supabase.from("profiles").update(patch).eq("id", userId);
+  const { data, error } = await supabase.from("profiles").update(patch).eq("id", userId).select("id");
   if (error) {
     if (error.message.includes("duplicate")) throw new Error("That username is taken.");
     if (error.message.includes("username")) throw new Error("Usernames are 3–24 letters, numbers, _ or .");
     throw new Error(error.message);
   }
+  // The database skips edits from suspended accounts without an error.
+  if (data.length === 0) throw new Error(SUSPENDED);
 }
 
 /** Accounts the user follows, most recently followed first. */
@@ -277,7 +287,7 @@ export async function setCommentLiked(userId: string, commentId: string, on: boo
 export async function addComment(clipId: string, userId: string, body: string) {
   if (!supabase) return;
   const { error } = await supabase.from("comments").insert({ clip_id: clipId, user_id: userId, body });
-  if (error) throw new Error(error.message.includes("row-level") ? "Comments are turned off for this clip." : error.message);
+  if (error) throw await refusal(error, userId, "Comments are turned off for this clip.");
 }
 
 // ------------------------------------------------------------------ uploads
@@ -302,7 +312,7 @@ export async function publishClip(input: {
   const videoPath = `${input.userId}/${id}.${ext}`;
   input.onProgress?.(10);
   const up = await supabase.storage.from("clips").upload(videoPath, input.video, { contentType: input.mimeType.split(";")[0], upsert: false });
-  if (up.error) throw new Error(`Video upload failed: ${up.error.message}`);
+  if (up.error) throw await refusal(up.error, input.userId, `Video upload failed: ${up.error.message}`);
   input.onProgress?.(70);
 
   let thumbPath: string | null = null;

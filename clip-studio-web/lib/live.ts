@@ -8,7 +8,7 @@
 
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
-import { creatorFromProfile, type ProfileRow } from "./data";
+import { creatorFromProfile, refusal, type ProfileRow } from "./data";
 import type { Creator } from "./mock";
 
 export interface LiveStream {
@@ -56,7 +56,7 @@ export async function startLive(hostId: string, title: string): Promise<LiveStre
   // Close anything left open from an earlier tab (one live at a time).
   await supabase.from("live_streams").update({ status: "ended", ended_at: new Date().toISOString() }).eq("host_id", hostId).eq("status", "live");
   const { data, error } = await supabase.from("live_streams").insert({ host_id: hostId, title: title.trim().slice(0, 80) }).select(SELECT).single();
-  if (error) throw new Error(error.message);
+  if (error) throw await refusal(error, hostId);
   return toStream(data as unknown as Row);
 }
 
