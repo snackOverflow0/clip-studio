@@ -29,7 +29,9 @@ Before this, reports were saved but the moderation, appeal and admin pages only 
   that new removal can be appealed.
 - Creators see the reason for a removal and the decision, never who reported the clip.
 - Admins can't change their own role or suspend themselves, so the only admin can't get locked out.
-- Migration `0014` makes the database enforce these rules. **Not on the live database yet.** The app works before and after it.
+- Migration `0014` makes the database enforce these rules. It is on the live database (run Dec 27, 2026, Manila time).
+- Migration `0015` updates three functions that were older on the live database than in this repo. One of them made it
+  impossible to choose a first admin. Also live now, and the first admin is set.
 
 **Known limits**
 - A removed clip is hidden everywhere in the app, but someone who saved the direct video file link can still open it.
@@ -89,7 +91,6 @@ Views from shared clip links weren't saved at all.
 
 ## Next steps
 
-1. Run migration `0014` on the live database and choose the first admin.
-2. Try the editor, posting and caption ideas on a real iPhone and Android phone.
-3. Limit how often signed-out visitors can add views.
-4. Finish or hide the buttons that do nothing yet: Reply, Message, Change photo and Add sound on the camera page.
+1. Try the editor, posting and caption ideas on a real iPhone and Android phone.
+2. Limit how often signed-out visitors can add views.
+3. Finish or hide the buttons that do nothing yet: Reply, Message, Change photo and Add sound on the camera page.
