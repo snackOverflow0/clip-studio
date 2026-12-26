@@ -9,4 +9,5 @@ for f in database/migrations/*.sql; do psql -d "$DB" -q -v ON_ERROR_STOP=1 -f "$
 psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/scenario.sql
 psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/guards.sql
 psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/moderation.sql
+psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/views.sql
 echo "Database check passed."

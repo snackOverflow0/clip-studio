@@ -2,6 +2,22 @@
 
 Decisions and next steps for Clip Studio.
 
+## Fake views and shares are limited (Dec 27, 2026)
+
+Anyone could record a view without an account, so a small script could give a clip thousands of them.
+Migration `0016_limit_fake_views.sql` limits this in the database. The app didn't change.
+
+**Decisions**
+- Signed in: playing the same clip again within 30 minutes improves the first view instead of adding one.
+- Signed out: 10 views per clip and 300 in total count per hour from one network. Shares work the same way.
+  Homes, classes and phone networks share one address, so one per person isn't possible.
+- Extra views are ignored without an error.
+- Network addresses aren't stored, only a salted fingerprint that is deleted after about an hour.
+
+**Known limits**
+- Someone with many networks can still add views slowly.
+- More than 10 signed-out people watching one clip on the same network in an hour are undercounted.
+
 ## Caption ideas from what the clip shows (Dec 27, 2026)
 
 Before this, "AI suggestions" matched typed words against five fixed lists and never looked at the video.
@@ -92,5 +108,4 @@ Views from shared clip links weren't saved at all.
 ## Next steps
 
 1. Try the editor, posting and caption ideas on a real iPhone and Android phone.
-2. Limit how often signed-out visitors can add views.
-3. Finish or hide the buttons that do nothing yet: Reply, Message, Change photo and Add sound on the camera page.
+2. Finish or hide the buttons that do nothing yet: Reply, Message, Change photo and Add sound on the camera page.
