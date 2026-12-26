@@ -8,6 +8,7 @@ createdb clip_test
 psql -d clip_test -f checks/supabase_stubs.sql
 for f in database/migrations/*.sql; do psql -d clip_test -v ON_ERROR_STOP=1 -f "$f"; done
 psql -d clip_test -f checks/scenario.sql
+psql -d clip_test -f checks/guards.sql      # fake counts and suspended accounts
 ```
 
 Lines marked `-- expect error` should print an error: those are the security rules working.

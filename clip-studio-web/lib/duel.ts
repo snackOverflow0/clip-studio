@@ -5,6 +5,7 @@
 
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { refusal } from "./data";
 
 export interface Duel {
   id: string;
@@ -53,7 +54,7 @@ export async function createDuel(hostId: string, seconds = 60): Promise<Duel> {
   for (let i = 0; i < 4; i++) {
     const { data, error } = await supabase.from("duels").insert({ code: newCode(), host_id: hostId, seconds }).select().single();
     if (!error) return toDuel(data as Row);
-    if (error.code !== "23505") throw new Error(error.message);
+    if (error.code !== "23505") throw await refusal(error, hostId);
   }
   throw new Error("Couldn't make a room code. Try again.");
 }
