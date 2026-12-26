@@ -1,8 +1,9 @@
 /** 248700 -> "248.7K", 1200000 -> "1.2M" (like the counts in the design). */
 export function compact(n: number): string {
   if (n < 1000) return String(n);
-  if (n < 1_000_000) return `${trim(n / 1000)}K`;
-  if (n < 1_000_000_000) return `${trim(n / 1_000_000)}M`;
+  // Each unit ends where rounding would reach 1000, so 999600 is "1M" and not "1000K".
+  if (n < 999_500) return `${trim(n / 1000)}K`;
+  if (n < 999_500_000) return `${trim(n / 1_000_000)}M`;
   return `${trim(n / 1_000_000_000)}B`;
 }
 
