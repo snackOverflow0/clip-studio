@@ -6,9 +6,10 @@ import PageHeader from "@/components/PageHeader";
 import BottomNav from "@/components/BottomNav";
 import Avatar from "@/components/Avatar";
 import Loading from "@/components/Loading";
-import { CommentIcon, HeartIcon, ShieldIcon, UserIcon } from "@/components/icons";
+import { ChevronRightIcon, CommentIcon, HeartIcon, MailIcon, ShieldIcon, UserIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { fetchNotifications, markNotificationsRead, setFollowing, type Activity } from "@/lib/data";
+import { countUnread } from "@/lib/messages";
 import { clipById, creatorById, notifications as samples } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
@@ -55,6 +56,8 @@ export default function InboxPage() {
     return uid ? fetchNotifications(uid) : [];
   });
 
+  const unread = useLoad(`unread:${uid ?? "none"}`, () => (uid ? countUnread(uid) : Promise.resolve(0))) ?? 0;
+
   const list = (all ?? []).filter((n) =>
     filter === "all" ? true
       : filter === "moderation" ? isSystem(n.type)
@@ -92,6 +95,12 @@ export default function InboxPage() {
   return (
     <>
       <PageHeader title="Inbox" right={<button onClick={markRead} className="text-xs font-semibold text-coral-ink">Read all</button>} />
+      <Link href="/messages" className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3 hover:bg-surface">
+        <span className="grid size-11 place-items-center rounded-full bg-surface"><MailIcon width={20} height={20} /></span>
+        <span className="flex-1 text-[15px] font-semibold">Messages</span>
+        {unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-coral-fill px-1.5 text-[11px] font-bold text-white">{unread > 99 ? "99+" : unread}<span className="sr-only"> unread</span></span>}
+        <ChevronRightIcon width={18} height={18} className="text-muted" />
+      </Link>
       <div className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto px-4 py-3">
         {FILTERS.map((f) => (
           <button key={f.id} onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
