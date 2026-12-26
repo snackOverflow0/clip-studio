@@ -16,6 +16,25 @@ Before this, creators could set their own like and view totals, and suspended ac
 - Anyone can still send many views, because signed-out views count. That needs a rate limit.
 - A suspended host drops off the LIVE page within about 30 seconds, but people already watching stay connected.
 
+## Editor changes are saved into the posted clip (Dec 26, 2026, merged in PR 2)
+
+Before this, Post uploaded the original file, so trims, text, stickers, filters, effects and music were lost.
+
+**Decisions**
+- The finished video is made in the browser (`lib/exportClip.ts`), so there is no video server and no extra cost.
+  It takes about as long as the clip, so it starts on Export and runs while the caption is written.
+- The cover picker and the video share one drawing function (`lib/compose.ts`), so they always match.
+- The editor preview is now always 9:16, the shape of the finished video (720 x 1280).
+- Clips with no edits are uploaded as they are.
+- Music is five original loops made from notes in code (`lib/music.ts`). The old list had song names but no sound.
+- Safari can't use canvas filters, so filters are applied to the pixels there (`lib/colorFilter.ts`).
+- No database change was needed.
+
+**Known limits**
+- The Post page must stay open while the edits are being saved. Switching tabs pauses it.
+- Clips posted before this change keep their original video.
+- Not yet tried on a real iPhone or Android phone.
+
 ## Real watch time (Dec 26, 2026, merged in PR 3)
 
 Before this, every feed view was saved as 2 seconds and never finished, so watch-through was always 0%.

@@ -17,7 +17,7 @@ Live: **https://clip-studio-nu.vercel.app**
 | **Profiles** | Photo, stats and bio; Videos, Favorites and Liked tabs; Latest / Popular / Oldest sort; copy profile link |
 | **Create** | Camera recording up to 30 s with a progress ring, 3 s timer, camera flip, upload (MP4/WebM/MOV up to 50 MB) |
 | **AR effects** | Live face tracking (MediaPipe FaceDetector, in the browser) for face filters, plus color grades and overlays; falls back to a fixed position on devices that can't run it |
-| **Edit Video** | Trim (filmstrip with handles, 30 s max), text, stickers, effects, filters, music, undo/redo |
+| **Edit Video** | Trim (filmstrip with handles, 30 s max), text, stickers, effects, filters, music, undo/redo. Edits are saved into the video in the browser before it uploads |
 | **Publish** | Cover picker, caption with AI caption and hashtag suggestions, optional location tag, comments on/off |
 | **Laser Tag duels** | Real-life laser tag with the camera: body tracking (MediaPipe pose) outlines people, a shot hits when the crosshair is on someone. Make a room, share the 6-letter code, play a 30 s – 2 min round live over Supabase Realtime; the result is saved. `/duel?demo` plays between two tabs without an account |
 | **Live** | Go live with a title, viewer count, streaming chat, floating hearts, gifts and an end summary |
