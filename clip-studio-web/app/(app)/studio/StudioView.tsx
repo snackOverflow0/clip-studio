@@ -23,7 +23,7 @@ function seeded(n: number) {
 
 interface StudioData {
   daily: { date: Date; views: number; completions: number }[]; // last 28 days, oldest first
-  perClip: { clip: Clip | undefined; id: string; caption: string; views: number; wtr: number; likes: number; comments: number; shares: number; saves: number }[];
+  perClip: { clip: Clip | undefined; id: string; caption: string; views: number; wtr: number; avgWatch: number; likes: number; comments: number; shares: number; saves: number }[];
   hours: number[];                                             // 24 values
 }
 
@@ -39,7 +39,7 @@ async function loadReal(userId: string): Promise<StudioData> {
   const hours = Array.from({ length: 24 }, (_, h) => stats?.hourly.find((x) => x.hour === h)?.views ?? 0);
   return {
     daily: lastDays(28).map((date) => ({ date, views: byDay.get(dayKey(date))?.views ?? 0, completions: byDay.get(dayKey(date))?.completions ?? 0 })),
-    perClip: (stats?.clips ?? []).map((c) => ({ clip: byClip.get(c.clipId), id: c.clipId, caption: c.caption, views: c.views, wtr: Math.round(c.watchThrough), likes: c.likes, comments: c.comments, shares: c.shares, saves: c.saves })),
+    perClip: (stats?.clips ?? []).map((c) => ({ clip: byClip.get(c.clipId), id: c.clipId, caption: c.caption, views: c.views, wtr: Math.round(c.watchThrough), avgWatch: c.avgWatch, likes: c.likes, comments: c.comments, shares: c.shares, saves: c.saves })),
     hours,
   };
 }
@@ -50,7 +50,7 @@ function demoData(): StudioData {
   const pool = mine.length >= 3 ? mine : [...mine, ...clips.filter((c) => c.creatorId !== me.id)].slice(0, 5);
   return {
     daily: lastDays(28).map((date, i) => { const v = Math.round(400 + seeded(i) * 900 + i * 35); return { date, views: v, completions: Math.round(v * (0.42 + seeded(i * 7) * 0.2)) }; }),
-    perClip: pool.map((c, i) => ({ clip: c, id: c.id, caption: c.caption, views: c.views, wtr: Math.round(38 + seeded(i + 3) * 45), likes: c.likes, comments: c.comments, shares: c.shares, saves: c.saves })),
+    perClip: pool.map((c, i) => ({ clip: c, id: c.id, caption: c.caption, views: c.views, wtr: Math.round(38 + seeded(i + 3) * 45), avgWatch: c.durationSeconds * (0.5 + seeded(i + 3) * 0.4), likes: c.likes, comments: c.comments, shares: c.shares, saves: c.saves })),
     hours: Array.from({ length: 24 }, (_, h) => Math.round(20 + 120 * Math.exp(-((h - 20) ** 2) / 18) + 60 * Math.exp(-((h - 12) ** 2) / 8) + seeded(h) * 20)),
   };
 }
@@ -130,7 +130,10 @@ export default function StudioView() {
           {perClip.length === 0 && <p className="text-xs text-muted">Post a clip to see how much of it people watch.</p>}
           <ul className="mt-2 space-y-1 text-xs text-muted">
             {perClip.map((p, i) => (
-              <li key={p.id} className="truncate"><span className="font-semibold text-fg">#{i + 1}</span> {p.caption}</li>
+              <li key={p.id} className="flex gap-2">
+                <span className="min-w-0 flex-1 truncate"><span className="font-semibold text-fg">#{i + 1}</span> {p.caption}</span>
+                <span className="shrink-0 tabular-nums">{p.avgWatch.toFixed(1)}s average</span>
+              </li>
             ))}
           </ul>
         </Card>
