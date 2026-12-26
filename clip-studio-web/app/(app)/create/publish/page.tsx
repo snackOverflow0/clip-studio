@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import PageHeader from "@/components/PageHeader";
 import { CheckIcon, CommentIcon, MapPinIcon, SparklesIcon } from "@/components/icons";
-import { clearDraft, getDraft, type Draft } from "@/lib/draft";
+import { clearDraft, draftNumber, getDraft, onDraftChange } from "@/lib/draft";
 import { useMounted } from "@/lib/useMounted";
-import { filterCss } from "@/lib/filters";
+import { createCompositor } from "@/lib/compose";
+import { exportDraft, exportState, idleExportState, onExportState } from "@/lib/exportClip";
 import { suggestCaption } from "@/lib/suggest";
 import { clips, me } from "@/lib/mock";
 import { useAuth } from "@/lib/auth";
@@ -18,11 +19,16 @@ const THUMBS = 6;
 
 // Publish: thumbnail, caption with AI suggestions, optional location, comments setting, Post.
 export default function PublishPage() {
+  return <Publish key={useSyncExternalStore(onDraftChange, draftNumber, () => 0)} />;
+}
+
+function Publish() {
   const router = useRouter();
   const { session, user, requireAuth } = useAuth();
   const [postError, setPostError] = useState("");
-  const [draft] = useState<Draft | null>(getDraft);
+  const draft = useSyncExternalStore(onDraftChange, getDraft, () => null);
   const ready = useMounted();
+  const saving = useSyncExternalStore(onExportState, exportState, idleExportState);
   const [frames, setFrames] = useState<string[]>([]);
   const [thumb, setThumb] = useState(0);
   const [caption, setCaption] = useState("");
@@ -36,29 +42,27 @@ export default function PublishPage() {
   const [done, setDone] = useState<string | null>(null);
   const captionRef = useRef<HTMLTextAreaElement>(null);
 
-  // Thumbnail options: frames spread across the trimmed range.
+  // Thumbnail options: frames spread across the trimmed range, with the edits drawn in.
   useEffect(() => {
     if (!draft) return;
     let cancelled = false;
     const v = document.createElement("video");
     v.src = draft.url; v.muted = true; v.playsInline = true;
-    const c = document.createElement("canvas"); c.width = 180; c.height = 320;
-    const ctx = c.getContext("2d");
+    const c = document.createElement("canvas"); c.width = 360; c.height = 640;
+    const compositor = createCompositor(c, draft);
     const out: string[] = [];
     const len = draft.trimEnd - draft.trimStart;
-    const grab = (i: number) => {
-      if (cancelled || !ctx || i >= THUMBS) return;
+    const grab = (i: number, draw: (v: HTMLVideoElement) => void) => {
+      if (cancelled || i >= THUMBS) return;
       v.currentTime = draft.trimStart + (len / THUMBS) * (i + 0.5);
       v.onseeked = () => {
-        const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight);
-        ctx.filter = filterCss(draft.filter);
-        ctx.drawImage(v, (c.width - v.videoWidth * s) / 2, (c.height - v.videoHeight * s) / 2, v.videoWidth * s, v.videoHeight * s);
+        draw(v);
         try { out.push(c.toDataURL("image/jpeg", 0.75)); } catch { out.push(""); }
         setFrames([...out]);
-        grab(i + 1);
+        grab(i + 1, draw);
       };
     };
-    v.onloadeddata = () => grab(0);
+    v.onloadeddata = () => { compositor.then((draw) => grab(0, draw)).catch(() => {}); };
     return () => { cancelled = true; };
   }, [draft]);
 
@@ -86,22 +90,23 @@ export default function PublishPage() {
     );
   };
 
-  // With Supabase: upload the video and cover to Storage, then save the clip row.
+  // With Supabase: wait for the edited video, upload it and the cover to Storage, then save the clip row.
   const postReal = () => requireAuth(async () => {
     if (!draft || posting || !session) return;
-    setPostError(""); setPosting(3);
+    setPostError(""); setPosting(1);
     try {
-      const video = await (await fetch(draft.url)).blob();
+      const clip = await exportDraft(draft);
+      setPosting(3);
       const cover = frames[thumb] ? await (await fetch(frames[thumb])).blob() : null;
       const id = await publishClip({
         userId: session.user.id,
-        video,
-        mimeType: draft.mimeType || video.type || "video/webm",
+        video: clip.blob,
+        mimeType: clip.mimeType,
         cover,
         caption: caption.trim(),
         sound: draft.sound ?? `original sound - ${user?.username ?? "creator"}`,
-        durationSeconds: Math.min(30, draft.trimEnd - draft.trimStart),
-        trimStart: draft.trimStart,
+        durationSeconds: Math.min(30, clip.duration),
+        trimStart: 0, // the uploaded file is already trimmed
         location: locOn && location.trim() ? location.trim() : null,
         allowComments,
         onProgress: (p) => setPosting(Math.max(3, p)),
@@ -113,10 +118,14 @@ export default function PublishPage() {
     }
   });
 
-  const post = () => {
+  const post = async () => {
     if (hasSupabase) { postReal(); return; }
     if (!draft || posting) return;
-    let p = 0;
+    setPostError(""); setPosting(1);
+    let videoUrl: string;
+    try { videoUrl = URL.createObjectURL((await exportDraft(draft)).blob); }
+    catch (e) { setPosting(0); setPostError(e instanceof Error ? e.message : "Couldn't save your edits. Try again."); return; }
+    let p = 1;
     const id = window.setInterval(() => {
       p = Math.min(100, p + 7 + Math.random() * 12);
       setPosting(Math.round(p));
@@ -125,7 +134,7 @@ export default function PublishPage() {
         const newId = `local-${Date.now()}`;
         // Demo mode: the new clip joins the sample feed for this session.
         clips.unshift({
-          id: newId, creatorId: me.id, videoUrl: draft.url, caption: caption.trim() || "New clip ✨",
+          id: newId, creatorId: me.id, videoUrl, caption: caption.trim() || "New clip ✨",
           sound: draft.sound ?? `original sound - ${me.username}`, durationSeconds: Math.round(draft.trimEnd - draft.trimStart),
           likes: 0, comments: 0, saves: 0, shares: 0, views: 0,
           location: locOn && location.trim() ? location.trim() : undefined,
@@ -166,6 +175,9 @@ export default function PublishPage() {
     );
   }
 
+  // The edits are still being saved after Post was tapped: show that first, then the upload.
+  const waiting = posting === 1 && saving.status === "running";
+  const savedPct = Math.round(saving.progress * 100);
   const tagCount = (caption.match(/#\w+/g) ?? []).length;
 
   return (
@@ -250,11 +262,13 @@ export default function PublishPage() {
       <div className="absolute inset-x-0 bottom-0 border-t border-line bg-bg px-4 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 lg:px-[max(1rem,calc((100%-42rem)/2))]">
         {posting > 0 ? (
           <div>
-            <div className="h-2 overflow-hidden rounded-full bg-surface"><div className="coral-gradient h-full transition-all" style={{ width: `${posting}%` }} /></div>
-            <p className="mt-1.5 text-center text-xs text-muted">Posting… {posting}%</p>
+            <div className="h-2 overflow-hidden rounded-full bg-surface"><div className="coral-gradient h-full transition-all" style={{ width: `${waiting ? savedPct : posting}%` }} /></div>
+            <p className="mt-1.5 text-center text-xs text-muted">{waiting ? `Saving your edits… ${savedPct}%. Keep this page open.` : `Posting… ${posting}%`}</p>
           </div>
         ) : (
           <>
+            {saving.status === "running" && <p className="mb-2 text-center text-xs text-muted">Saving your edits… {savedPct}%</p>}
+            {saving.status === "failed" && !postError && <p className="mb-2 text-center text-xs text-coral-ink">Your edits aren&apos;t saved yet. Tap Post to try again.</p>}
             {postError && <p className="mb-2 text-center text-sm text-coral-ink">{postError}</p>}
             <button onClick={post} className="coral-gradient h-12 w-full rounded-full text-sm font-bold text-white">{hasSupabase && !session ? "Log in to post" : "Post"}</button>
           </>

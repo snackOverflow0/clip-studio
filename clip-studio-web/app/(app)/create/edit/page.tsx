@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Timeline from "@/components/editor/Timeline";
 import Sheet from "@/components/Sheet";
 import {
@@ -10,9 +10,11 @@ import {
   RedoIcon, ScissorsIcon, SparklesIcon, StickerIcon, TextIcon, UndoIcon, XIcon, CheckIcon,
 } from "@/components/icons";
 import { useMounted } from "@/lib/useMounted";
-import { getDraft, setDraft, updateDraft, MAX_SECONDS, type Draft, type StickerLayer, type TextLayer } from "@/lib/draft";
+import { draftNumber, getDraft, onDraftChange, setDraft, updateDraft, MAX_SECONDS, type Draft, type StickerLayer, type TextLayer } from "@/lib/draft";
 import { FILTERS, OVERLAYS, filterCss, overlayStyle } from "@/lib/filters";
-import { sounds } from "@/lib/mock";
+import { TEXT_LINE_HEIGHT, stageSize, wrapText } from "@/lib/compose";
+import { exportDraft } from "@/lib/exportClip";
+import { MusicPreview, TRACKS } from "@/lib/music";
 import { clock } from "@/lib/format";
 
 type Tool = "trim" | "text" | "stickers" | "effects" | "filters" | null;
@@ -20,6 +22,7 @@ interface Layers { texts: TextLayer[]; stickers: StickerLayer[]; filter: string;
 
 // A new sticker lands somewhere near the middle so several don't stack exactly.
 const scatter = () => ({ x: 0.3 + Math.random() * 0.4, y: 0.3 + Math.random() * 0.3 });
+const TEXT_SIZE = 26;
 const layerId = (prefix: string) => `${prefix}${Date.now()}`;
 
 const STICKERS = ["😍", "🔥", "✨", "💖", "😂", "🎉", "👑", "🌸", "😎", "💯", "🌊", "🍜"];
@@ -27,6 +30,10 @@ const TEXT_COLORS = ["#ffffff", "#17191f", "#ff5b64", "#ff8b91", "#fde047", "#38
 
 // Edit Video: preview, trim, text, stickers, effects, filters and music, then Export.
 export default function EditPage() {
+  return <Editor key={useSyncExternalStore(onDraftChange, draftNumber, () => 0)} />;
+}
+
+function Editor() {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -48,6 +55,18 @@ export default function EditPage() {
   const [musicOpen, setMusicOpen] = useState(false);
   const [big, setBig] = useState(false);
   const dragging = useRef<{ id: string; kind: "text" | "sticker" } | null>(null);
+
+  const music = useRef<MusicPreview | null>(null);
+  useEffect(() => () => { music.current?.close(); music.current = null; }, []);
+
+  // Music follows the preview: it starts with the clip and restarts when the clip loops.
+  const syncMusic = (sound: string | null | undefined = draft?.sound) => {
+    const v = video.current;
+    if (!v || !draft) return;
+    music.current ??= new MusicPreview();
+    if (v.paused) music.current.stop();
+    else music.current.play(sound ?? null, v.currentTime - draft.trimStart).catch(() => {});
+  };
 
   // Keep playback inside the trimmed range.
   const onTimeUpdate = () => {
@@ -82,7 +101,7 @@ export default function EditPage() {
   const addText = () => {
     const text = textInput.trim();
     if (!text) return;
-    commit({ ...layers, texts: [...layers.texts, { id: layerId("t"), text, x: 0.5, y: 0.45, color: textColor, size: 26 }] });
+    commit({ ...layers, texts: [...layers.texts, { id: layerId("t"), text: wrapText(text, TEXT_SIZE), x: 0.5, y: 0.45, color: textColor, size: TEXT_SIZE }] });
     setTextInput("");
     setTool(null);
   };
@@ -112,6 +131,9 @@ export default function EditPage() {
   const exportClip = () => {
     if (!draft) return;
     updateDraft({ ...layers });
+    const edited = getDraft();
+    // Start saving the edits now; the Post page shows the progress and any problem.
+    if (edited) exportDraft(edited).catch(() => {});
     router.push("/create/publish");
   };
 
@@ -158,7 +180,7 @@ export default function EditPage() {
       <div className={`relative mx-4 shrink-0 overflow-hidden rounded-2xl bg-black lg:mx-0 lg:aspect-[9/16] lg:h-auto lg:max-h-[calc(100dvh-11rem)] lg:min-h-0 lg:w-full ${big ? "flex-1 lg:flex-none" : "h-[42%] min-h-56"}`}>
         <div
           ref={stage}
-          className="absolute inset-0"
+          className="absolute inset-y-0 left-1/2 aspect-[9/16] h-full -translate-x-1/2 overflow-hidden [container-type:size]"
           onPointerMove={onStageMove}
           onPointerUp={() => { if (dragging.current) { commit(layers); dragging.current = null; } }}
           onClick={(e) => { if (e.target === e.currentTarget) { setSelected(null); togglePlay(); } }}
@@ -170,6 +192,9 @@ export default function EditPage() {
             loop={false}
             onLoadedMetadata={(e) => { e.currentTarget.currentTime = draft.trimStart; }}
             onTimeUpdate={onTimeUpdate}
+            onPlay={() => syncMusic()}
+            onPause={() => syncMusic()}
+            onSeeked={() => syncMusic()}
             onEnded={() => { if (video.current) { video.current.currentTime = draft.trimStart; video.current.play().catch(() => {}); } }}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover"
             style={{ filter: filterCss(layers.filter) }}
@@ -179,8 +204,8 @@ export default function EditPage() {
             <span
               key={t.id}
               onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); dragging.current = { id: t.id, kind: "text" }; setSelected(t.id); }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-move touch-none select-none whitespace-pre rounded-md px-2 py-0.5 font-bold ${selected === t.id ? "outline outline-2 outline-dashed outline-white" : ""}`}
-              style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, color: t.color, fontSize: t.size, textShadow: "0 2px 8px rgba(0,0,0,0.45)" }}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-move touch-none select-none whitespace-pre rounded-md text-center font-bold ${selected === t.id ? "outline outline-2 outline-dashed outline-white" : ""}`}
+              style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, color: t.color, fontSize: stageSize(t.size), lineHeight: TEXT_LINE_HEIGHT, textShadow: "0 0.55cqw 2.2cqw rgba(0,0,0,0.45)" }}
             >
               {t.text}
             </span>
@@ -190,7 +215,7 @@ export default function EditPage() {
               key={s.id}
               onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); dragging.current = { id: s.id, kind: "sticker" }; setSelected(s.id); }}
               className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-move touch-none select-none ${selected === s.id ? "rounded-lg outline outline-2 outline-dashed outline-white" : ""}`}
-              style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%`, fontSize: s.size }}
+              style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%`, fontSize: stageSize(s.size), lineHeight: TEXT_LINE_HEIGHT }}
             >
               {s.emoji}
             </span>
@@ -297,10 +322,10 @@ export default function EditPage() {
 
       <Sheet open={musicOpen} onClose={() => setMusicOpen(false)} title="Add music">
         <ul className="no-scrollbar overflow-y-auto px-3 pb-6">
-          {[null, ...sounds].map((s) => (
+          {[null, ...TRACKS.map((t) => t.name)].map((s) => (
             <li key={s ?? "none"}>
               <button
-                onClick={() => { const d = { ...draft, sound: s }; setLocal(d); updateDraft({ sound: s }); setMusicOpen(false); }}
+                onClick={() => { const d = { ...draft, sound: s }; setLocal(d); updateDraft({ sound: s }); syncMusic(s); setMusicOpen(false); }}
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm hover:bg-surface"
               >
                 <span className="coral-gradient grid size-10 place-items-center rounded-lg text-white"><MusicIcon width={18} height={18} /></span>
