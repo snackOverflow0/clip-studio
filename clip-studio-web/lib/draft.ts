@@ -1,6 +1,8 @@
 // The clip being created, kept in memory while moving between Create → Edit → Publish.
 // (Lost on refresh; that's fine until uploads go to Supabase Storage.)
 
+import { cancelExport } from "./exportClip";
+
 export interface TextLayer { id: string; text: string; x: number; y: number; color: string; size: number }
 export interface StickerLayer { id: string; emoji: string; x: number; y: number; size: number }
 
@@ -23,9 +25,20 @@ export const MAX_SECONDS = 30;
 
 let current: Draft | null = null;
 
+// Pages stay mounted in the background after you leave them, so they need to hear about changes.
+let clipNo = 0;
+const listeners = new Set<() => void>();
+const changed = () => listeners.forEach((l) => l());
+export function onDraftChange(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; }
+/** Goes up with every new clip. Used as a key, so a page starts fresh for each one. */
+export const draftNumber = () => clipNo;
+
 export function setDraft(d: Draft) {
+  cancelExport();
   if (current && current.url !== d.url) URL.revokeObjectURL(current.url);
   current = d;
+  clipNo++;
+  changed();
 }
 
 export function getDraft(): Draft | null {
@@ -33,12 +46,17 @@ export function getDraft(): Draft | null {
 }
 
 export function updateDraft(patch: Partial<Draft>) {
-  if (current) current = { ...current, ...patch };
+  if (!current) return;
+  current = { ...current, ...patch };
+  changed();
 }
 
 export function clearDraft() {
+  cancelExport();
   if (current) URL.revokeObjectURL(current.url);
   current = null;
+  clipNo++;
+  changed();
 }
 
 /** Reads a video file's duration in seconds. */

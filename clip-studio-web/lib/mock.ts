@@ -133,11 +133,6 @@ export const trendingTags = [
   { tag: "coding", clips: 980 }, { tag: "gaming", clips: 3_220 },
 ];
 
-export const sounds = [
-  "Golden Hour - Lofi Beats", "Dance Floor - Minji Remix", "City Lights - Chill Mix",
-  "Summer in Manila - Indie Pop", "Epic Moments - Kaye", "original sound",
-];
-
 export const creatorById = (id: string) => creators.find((c) => c.id === id) ?? creators[0];
 export const clipById = (id: string) => clips.find((c) => c.id === id);
 export const clipsByCreator = (id: string) => clips.filter((c) => c.creatorId === id);
