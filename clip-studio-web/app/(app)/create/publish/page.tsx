@@ -9,7 +9,8 @@ import { clearDraft, draftNumber, getDraft, onDraftChange } from "@/lib/draft";
 import { useMounted } from "@/lib/useMounted";
 import { createCompositor } from "@/lib/compose";
 import { exportDraft, exportState, idleExportState, onExportState } from "@/lib/exportClip";
-import { suggestCaption } from "@/lib/suggest";
+import { forRecognition } from "@/lib/recognise";
+import { suggestCaption, type Suggestions } from "@/lib/suggest";
 import { clips, me } from "@/lib/mock";
 import { useAuth } from "@/lib/auth";
 import { publishClip } from "@/lib/data";
@@ -33,7 +34,8 @@ function Publish() {
   const [thumb, setThumb] = useState(0);
   const [caption, setCaption] = useState("");
   const [suggesting, setSuggesting] = useState(false);
-  const [ideas, setIdeas] = useState<{ captions: string[]; hashtags: string[] } | null>(null);
+  const [ideas, setIdeas] = useState<Suggestions | null>(null);
+  const looks = useRef<Float32Array[]>([]); // the same moments without edits, for the AI to look at
   const [locOn, setLocOn] = useState(false);
   const [location, setLocation] = useState("");
   const [locStatus, setLocStatus] = useState<"idle" | "finding" | "found" | "denied">("idle");
@@ -51,11 +53,14 @@ function Publish() {
     const c = document.createElement("canvas"); c.width = 360; c.height = 640;
     const compositor = createCompositor(c, draft);
     const out: string[] = [];
+    looks.current = [];
     const len = draft.trimEnd - draft.trimStart;
     const grab = (i: number, draw: (v: HTMLVideoElement) => void) => {
       if (cancelled || i >= THUMBS) return;
       v.currentTime = draft.trimStart + (len / THUMBS) * (i + 0.5);
       v.onseeked = () => {
+        const look = forRecognition(v);
+        if (look) looks.current.push(look);
         draw(v);
         try { out.push(c.toDataURL("image/jpeg", 0.75)); } catch { out.push(""); }
         setFrames([...out]);
@@ -69,8 +74,9 @@ function Publish() {
   const suggest = async () => {
     if (!draft) return;
     setSuggesting(true);
-    const r = await suggestCaption({ caption, sound: draft.sound, location: locOn ? location : null, effect: draft.effect, filter: draft.filter });
-    setIdeas(r);
+    // The cover frames load right after the page opens; give them a moment if Suggest was quicker.
+    for (let i = 0; i < 30 && looks.current.length < THUMBS; i++) await new Promise((r) => setTimeout(r, 100));
+    setIdeas(await suggestCaption({ caption, location: locOn ? location : null, frames: looks.current, round: ideas ? ideas.round + 1 : 0 }));
     setSuggesting(false);
   };
 
@@ -215,12 +221,13 @@ function Publish() {
           <div className="flex items-center justify-between">
             <p className="flex items-center gap-2 text-sm font-semibold"><SparklesIcon width={18} height={18} className="text-coral-ink" /> AI suggestions</p>
             <button onClick={suggest} disabled={suggesting} className="rounded-full bg-coral-fill px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-60">
-              {suggesting ? "Thinking…" : ideas ? "Refresh" : "Suggest"}
+              {suggesting ? "Looking…" : ideas ? "Refresh" : "Suggest"}
             </button>
           </div>
-          {!ideas && !suggesting && <p className="mt-2 text-xs text-muted">Get caption ideas and hashtags based on your clip, sound and location.</p>}
+          {!ideas && !suggesting && <p className="mt-2 text-xs text-muted">AI looks at your clip on this device and suggests captions and hashtags. Your video isn&apos;t sent anywhere. The first time downloads about 13 MB.</p>}
           {ideas && (
             <div className="mt-3 space-y-3">
+              <p role="status" className="text-xs text-muted">{ideas.note}</p>
               <div className="space-y-1.5">
                 {ideas.captions.map((c) => (
                   <button key={c} onClick={() => setCaption((cur) => `${c} ${(cur.match(/#\w+/g) ?? []).join(" ")}`.trim())}
