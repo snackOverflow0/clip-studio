@@ -15,7 +15,7 @@ interface Detector { detectForVideo(video: HTMLVideoElement, timestamp: number):
 let loading: Promise<Detector | null> | null = null;
 
 // import() of a URL, hidden from the bundler so it's fetched at runtime instead of bundled.
-const runtimeImport = new Function("url", "return import(url)") as (url: string) => Promise<Record<string, unknown>>;
+export const runtimeImport = new Function("url", "return import(url)") as (url: string) => Promise<Record<string, unknown>>;
 
 export function loadFaceDetector(): Promise<Detector | null> {
   if (loading) return loading;
