@@ -8,4 +8,5 @@ psql -d "$DB" -q -f checks/supabase_stubs.sql
 for f in database/migrations/*.sql; do psql -d "$DB" -q -v ON_ERROR_STOP=1 -f "$f"; done
 psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/scenario.sql
 psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/guards.sql
+psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/moderation.sql
 echo "Database check passed."
