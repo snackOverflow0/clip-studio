@@ -71,6 +71,12 @@ export default function ClipView() {
       >
         <ArrowLeftIcon width={20} height={20} />
       </button>
+      {clip.removed && (
+        <p role="status" className="absolute inset-x-14 top-[max(env(safe-area-inset-top),14px)] z-30 mx-auto flex w-fit max-w-md items-center gap-3 rounded-full bg-black/75 px-4 py-2 text-sm text-white">
+          This clip was removed.
+          {uid === clip.creatorId && <Link href={`/appeal/${clip.id}`} className="font-semibold underline">See why</Link>}
+        </p>
+      )}
       <ClipCard
         clip={clip}
         active
