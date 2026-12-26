@@ -156,6 +156,11 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
       ) : (
         <div className="px-8 py-14 text-center">
           <p className="font-semibold">{tab !== "clips" ? (tab === "saved" ? "No favorites yet" : "No liked videos yet") : isMe ? "Share your first clip" : "No clips yet"}</p>
+          {tab !== "clips" && (
+            <p className="mt-1 text-sm text-muted">
+              {tab === "saved" ? "Tap the bookmark on a clip to keep it here." : "Tap the heart on a clip to keep it here."}
+            </p>
+          )}
           {isMe && tab === "clips" && (
             <>
               <p className="mt-1 text-sm text-muted">Record or upload a clip up to 30 seconds.</p>
