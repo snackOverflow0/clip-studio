@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Timeline from "@/components/editor/Timeline";
-import Sheet from "@/components/Sheet";
+import MusicSheet from "@/components/MusicSheet";
 import {
   ArrowLeftIcon, ChevronRightIcon, ExpandIcon, FilterIcon, MusicIcon, PauseIcon, PlayIcon, PlusIcon,
-  RedoIcon, ScissorsIcon, SparklesIcon, StickerIcon, TextIcon, UndoIcon, XIcon, CheckIcon,
+  RedoIcon, ScissorsIcon, SparklesIcon, StickerIcon, TextIcon, UndoIcon, XIcon,
 } from "@/components/icons";
 import { useMounted } from "@/lib/useMounted";
 import { draftNumber, getDraft, onDraftChange, setDraft, updateDraft, MAX_SECONDS, type Draft, type StickerLayer, type TextLayer } from "@/lib/draft";
 import { FILTERS, OVERLAYS, filterCss, overlayStyle } from "@/lib/filters";
 import { TEXT_LINE_HEIGHT, stageSize, wrapText } from "@/lib/compose";
 import { exportDraft } from "@/lib/exportClip";
-import { MusicPreview, TRACKS } from "@/lib/music";
+import { MusicPreview } from "@/lib/music";
 import { clock } from "@/lib/format";
 
 type Tool = "trim" | "text" | "stickers" | "effects" | "filters" | null;
@@ -320,22 +320,8 @@ function Editor() {
 
       </div>
 
-      <Sheet open={musicOpen} onClose={() => setMusicOpen(false)} title="Add music">
-        <ul className="no-scrollbar overflow-y-auto px-3 pb-6">
-          {[null, ...TRACKS.map((t) => t.name)].map((s) => (
-            <li key={s ?? "none"}>
-              <button
-                onClick={() => { const d = { ...draft, sound: s }; setLocal(d); updateDraft({ sound: s }); syncMusic(s); setMusicOpen(false); }}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm hover:bg-surface"
-              >
-                <span className="coral-gradient grid size-10 place-items-center rounded-lg text-white"><MusicIcon width={18} height={18} /></span>
-                <span className="flex-1">{s ?? "No music (original sound)"}</span>
-                {draft.sound === s && <CheckIcon width={18} height={18} className="text-coral-ink" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
+      <MusicSheet open={musicOpen} title="Add music" none="No music (original sound)" selected={draft.sound} onClose={() => setMusicOpen(false)}
+        onPick={(s) => { const d = { ...draft, sound: s }; setLocal(d); updateDraft({ sound: s }); syncMusic(s); setMusicOpen(false); }} />
     </div>
   );
 }
