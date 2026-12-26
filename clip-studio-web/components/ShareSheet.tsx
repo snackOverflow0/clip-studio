@@ -3,8 +3,8 @@
 import { useState } from "react";
 import Sheet from "./Sheet";
 import { CheckIcon, FlagIcon, ShareIcon } from "./icons";
-import { me, type Clip } from "@/lib/mock";
-import { fileReport, type Reason } from "@/lib/moderation";
+import type { Clip } from "@/lib/mock";
+import { fileSampleReport, type Reason } from "@/lib/moderation";
 import { useAuth } from "@/lib/auth";
 import { recordShare, reportClip } from "@/lib/data";
 import { hasSupabase } from "@/lib/supabase";
@@ -95,7 +95,7 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
             disabled={!reason}
             onClick={() => {
               if (!reason) return;
-              if (!real) { fileReport(clip.id, me.id, reason as Reason, details.trim()); setStep("done"); return; }
+              if (!real) { fileSampleReport(clip.id, reason as Reason, details.trim()); setStep("done"); return; }
               requireAuth(async () => {
                 if (!uid) return;
                 setError("");
@@ -114,7 +114,7 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
       {step === "done" && (
         <div className="px-5 pb-8 text-center">
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-coral/10 text-coral-ink"><CheckIcon width={28} height={28} /></span>
-          <p className="mt-3 text-sm text-muted">A moderator will review this clip. You&apos;ll get a notification when there&apos;s a decision.</p>
+          <p className="mt-3 text-sm text-muted">A moderator will review this clip. The creator won&apos;t know who reported it.</p>
           <button onClick={close} className="mt-5 h-11 w-full rounded-full bg-surface text-sm font-semibold">Done</button>
         </div>
       )}

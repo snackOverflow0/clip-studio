@@ -1,29 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import Avatar from "@/components/Avatar";
+import Loading from "@/components/Loading";
 import { SearchIcon } from "@/components/icons";
+import { useAuth } from "@/lib/auth";
+import { fetchAccounts, updateAccount, type Account, type Role } from "@/lib/data";
 import { creators } from "@/lib/mock";
+import { hasSupabase } from "@/lib/supabase";
 import { EFFECTS, type Effect } from "@/lib/effects";
 import { compact } from "@/lib/format";
 
-type Role = "user" | "moderator" | "admin";
 type Tab = "accounts" | "effects";
 interface CatalogEffect extends Effect { active: boolean; web: boolean; mobile: boolean; fallback: "overlay" | "color_grade" | "none" }
 
-// Administration (behind the scenes): accounts and roles, and the AR effect catalog.
+const sampleAccounts = (q: string): Account[] => creators
+  .filter((u) => u.username.includes(q.toLowerCase()) || u.displayName.toLowerCase().includes(q.toLowerCase()))
+  .map((user) => ({ user, role: user.id === "u1" ? "admin" : user.id === "u6" ? "moderator" : "user", suspended: false }));
+
+// Administration (behind the scenes): accounts, roles and suspensions. The AR effect catalog is
+// a sample for now, so it only shows without Supabase.
 export default function AdminView() {
   const [tab, setTab] = useState<Tab>("accounts");
   const [q, setQ] = useState("");
-  const [roles, setRoles] = useState<Record<string, Role>>({ u1: "admin", u6: "moderator" });
-  const [suspended, setSuspended] = useState<Record<string, boolean>>({});
+  const { session } = useAuth();
+  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
   const [catalog, setCatalog] = useState<CatalogEffect[]>(
     EFFECTS.filter((e) => e.slug !== "none").map((e) => ({ ...e, active: true, web: true, mobile: true, fallback: e.kind === "face_filter" ? "overlay" : "color_grade" }))
   );
   const [form, setForm] = useState({ name: "", kind: "face_filter" as Effect["kind"], sticker: "✨" });
 
-  const list = creators.filter((u) => !q || u.username.includes(q.toLowerCase()) || u.displayName.toLowerCase().includes(q.toLowerCase()));
+  useEffect(() => {
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      (hasSupabase ? fetchAccounts(q) : Promise.resolve(sampleAccounts(q)))
+        .then((list) => { if (!cancelled) { setAccounts(list); setError(""); } })
+        .catch(() => { if (!cancelled) setError("Couldn't load accounts. Check your connection and search again."); });
+    }, q ? 250 : 0); // wait for a pause in typing
+    return () => { cancelled = true; window.clearTimeout(t); };
+  }, [q]);
+
+  const change = async (id: string, next: Partial<Pick<Account, "role" | "suspended">>) => {
+    setBusy(id);
+    setError("");
+    try {
+      await updateAccount(id, { role: next.role, is_suspended: next.suspended });
+      setAccounts((list) => list?.map((a) => (a.user.id === id ? { ...a, ...next } : a)) ?? null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't save the change.");
+    }
+    setBusy(null);
+  };
+
   const patch = (slug: string, p: Partial<CatalogEffect>) => setCatalog((c) => c.map((e) => (e.slug === slug ? { ...e, ...p } : e)));
 
   const addEffect = () => {
@@ -41,45 +72,47 @@ export default function AdminView() {
   return (
     <>
       <PageHeader title="Admin" back />
-      <div className="flex shrink-0 gap-2 px-4 py-3">
+      <div className={`flex shrink-0 gap-2 px-4 py-3 ${hasSupabase ? "hidden" : ""}`}>
         {([["accounts", "Accounts and roles"], ["effects", "AR effect catalog"]] as const).map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)} className={`rounded-full px-3.5 py-1.5 text-sm font-medium ${tab === id ? "bg-fg text-bg" : "bg-surface text-muted"}`}>{label}</button>
         ))}
       </div>
 
-      <main className="no-scrollbar flex-1 overflow-y-auto lg:mx-auto lg:w-full lg:max-w-3xl px-4 pb-6">
+      <main className="no-scrollbar flex-1 overflow-y-auto lg:mx-auto lg:w-full lg:max-w-3xl px-4 pb-6 pt-1">
         {tab === "accounts" && (
           <>
-            <label className="flex h-10 items-center gap-2 rounded-full bg-surface px-4">
+            <label className="mt-3 flex h-10 items-center gap-2 rounded-full bg-surface px-4">
               <SearchIcon width={16} height={16} className="text-muted" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search accounts" aria-label="Search accounts" className="flex-1 bg-transparent text-sm outline-none" />
             </label>
+            {error && <p role="alert" className="mt-3 rounded-2xl bg-coral/10 px-4 py-3 text-sm text-coral-ink">{error}</p>}
+            {!accounts && !error && <div className="mt-10 flex"><Loading /></div>}
+            {accounts?.length === 0 && <p className="mt-3 rounded-2xl bg-surface px-6 py-14 text-center text-sm text-muted">No accounts match &ldquo;{q}&rdquo;.</p>}
             <ul className="mt-3 divide-y divide-line rounded-2xl bg-surface">
-              {list.map((u) => {
-                const role = roles[u.id] ?? "user";
-                const off = !!suspended[u.id];
+              {accounts?.map(({ user: u, role, suspended: off }) => {
+                const self = u.id === session?.user.id; // so the only admin can't lock themselves out
                 return (
                   <li key={u.id} className="flex items-center gap-3 p-3">
                     <Avatar user={u} size={38} />
                     <div className="min-w-0 flex-1">
                       <p className={`truncate text-sm font-semibold ${off ? "line-through opacity-60" : ""}`}>@{u.username}</p>
-                      <p className="text-xs text-muted">{compact(u.followers)} followers{off ? " · suspended" : ""}</p>
+                      <p className="text-xs text-muted">{compact(u.followers)} followers{off ? " · suspended" : ""}{self ? " · you" : ""}</p>
                     </div>
-                    <select value={role} onChange={(e) => setRoles((r) => ({ ...r, [u.id]: e.target.value as Role }))} aria-label={`Role for ${u.username}`}
-                      className="h-8 rounded-lg bg-bg px-2 text-xs font-semibold outline-none">
+                    <select value={role} disabled={self || busy === u.id} onChange={(e) => change(u.id, { role: e.target.value as Role })} aria-label={`Role for ${u.username}`}
+                      className="h-8 rounded-lg bg-bg px-2 text-xs font-semibold disabled:opacity-50">
                       <option value="user">User</option>
                       <option value="moderator">Moderator</option>
                       <option value="admin">Admin</option>
                     </select>
-                    <button onClick={() => setSuspended((s) => ({ ...s, [u.id]: !off }))}
-                      className={`h-8 rounded-lg px-2.5 text-xs font-semibold ${off ? "bg-emerald-500/15 text-emerald-500" : "bg-coral/15 text-coral-ink"}`}>
-                      {off ? "Restore" : "Suspend"}
+                    <button disabled={self || busy === u.id} onClick={() => change(u.id, { suspended: !off })}
+                      className={`h-8 disabled:opacity-50 rounded-lg px-2.5 text-xs font-semibold ${off ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" : "bg-coral/15 text-coral-ink"}`}>
+                      {off ? "Lift suspension" : "Suspend"}
                     </button>
                   </li>
                 );
               })}
             </ul>
-            <p className="mt-3 text-center text-[11px] text-muted">Suspended accounts can&apos;t publish. Only admins can change roles (enforced by the database).</p>
+            <p className="mt-3 text-center text-[11px] text-muted">Suspended accounts can look around but can&apos;t post, comment, like, follow or go live. You can&apos;t change your own account here.</p>
           </>
         )}
 

@@ -17,7 +17,7 @@ type Sort = "latest" | "popular" | "oldest";
 // Profile layout shared by "my profile" and other creators' pages.
 // `realClips` is set for profiles loaded from Supabase; sample profiles use the sample clips.
 export default function ProfileView({ user, isMe = false, realClips }: { user: Creator; isMe?: boolean; realClips?: Clip[] }) {
-  const { session, requireAuth, signOut } = useAuth();
+  const { session, role, requireAuth, signOut } = useAuth();
   const live = realClips !== undefined;
   const [tab, setTab] = useState<Tab>("clips");
   const [sort, setSort] = useState<Sort>("latest");
@@ -44,7 +44,8 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
     fetchCollection(session.user.id, tab === "saved" ? "saves" : "likes").then(setCollection);
   }, [live, isMe, session, tab]);
 
-  const own = realClips ?? clipsByCreator(user.id);
+  // Moderators can load other people's removed clips too; those belong in Moderation, not here.
+  const own = (realClips ?? clipsByCreator(user.id)).filter((c) => isMe || !c.removed);
   const sorted = [...own].sort((a, b) =>
     sort === "popular" ? b.views - a.views : sort === "oldest" ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt));
   const list = tab === "clips" ? sorted : live ? collection : tab === "saved" ? clips.slice(0, 3) : clips.slice(2, 5);
@@ -110,6 +111,12 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
             ))}
           </dl>
           {user.bio && <p className="mt-3 max-w-md whitespace-pre-line text-[15px]">{user.bio}</p>}
+          {live && isMe && role !== "user" && (
+            <p className="mt-3 flex gap-4 text-sm font-semibold text-coral-ink">
+              <Link href="/moderation" className="hover:underline">Moderation</Link>
+              {role === "admin" && <Link href="/admin" className="hover:underline">Admin</Link>}
+            </p>
+          )}
           {copied && <p className="mt-2 text-xs font-semibold text-coral-ink lg:hidden" aria-hidden>Link copied</p>}
         </div>
       </section>
@@ -142,7 +149,7 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
       </div>
 
       {list.length ? (
-        <div className="grid grid-cols-3 gap-0.5 pt-0.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-3 lg:gap-y-4 lg:px-8 lg:pt-4">{list.map((c) => <ClipTile key={c.id} clip={c} />)}</div>
+        <div className="grid grid-cols-3 gap-0.5 pt-0.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-3 lg:gap-y-4 lg:px-8 lg:pt-4">{list.map((c) => <ClipTile key={c.id} clip={c} badge={c.removed ? "Removed" : undefined} />)}</div>
       ) : (
         <div className="px-8 py-14 text-center">
           <p className="font-semibold">{tab !== "clips" ? (tab === "saved" ? "No favorites yet" : "No liked videos yet") : isMe ? "Share your first clip" : "No clips yet"}</p>

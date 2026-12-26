@@ -28,10 +28,16 @@ const text: Record<string, string> = {
   follow: "started following you.",
   mention: "mentioned you:",
   clip_removed: "Your clip was removed.",
+  clip_restored: "Your clip is back.",
   appeal_decided: "Appeal update:",
 };
 
-const isSystem = (t: string) => t === "clip_removed" || t === "appeal_decided";
+const isSystem = (t: string) => ["clip_removed", "clip_restored", "appeal_decided"].includes(t);
+
+const sampleClip = (n: (typeof samples)[number]) => {
+  const clip = n.clipId ? clipById(n.clipId) : undefined;
+  return clip && { ...clip, removed: n.type === "clip_removed" };
+};
 
 // Inbox: your real notifications (likes, comments, follows, mentions, moderation decisions).
 export default function InboxPage() {
@@ -43,7 +49,7 @@ export default function InboxPage() {
 
   const all = useLoad(`inbox:${uid ?? "none"}:${ready}`, async (): Promise<Activity[]> => {
     if (!hasSupabase) {
-      return samples.map((n) => ({ id: n.id, type: n.type, body: n.body ?? "", ago: n.ago, unread: !!n.unread, actor: creatorById(n.actorId), clip: n.clipId ? clipById(n.clipId) : undefined }));
+      return samples.map((n) => ({ id: n.id, type: n.type, body: n.body ?? "", ago: n.ago, unread: !!n.unread, actor: creatorById(n.actorId), clip: sampleClip(n) }));
     }
     return uid ? fetchNotifications(uid) : [];
   });
@@ -121,7 +127,7 @@ export default function InboxPage() {
                   {n.body && <span className="text-muted"> {n.body}</span>}
                   <span className="text-xs text-muted"> · {n.ago}</span>
                 </p>
-                {n.type === "clip_removed" && clip ? (
+                {n.type === "clip_removed" && clip?.removed ? (
                   <Link href={`/appeal/${clip.id}`} className="rounded-lg bg-coral-fill px-3 py-1.5 text-xs font-semibold text-white">Appeal</Link>
                 ) : clip ? (
                   <Link href={`/clip/${clip.id}`} aria-label="Open clip" className="block h-14 w-11 shrink-0 overflow-hidden rounded-md"

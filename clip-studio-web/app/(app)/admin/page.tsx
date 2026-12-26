@@ -1,9 +1,6 @@
-import { notFound } from "next/navigation";
+import StaffOnly from "@/components/StaffOnly";
 import AdminView from "./AdminView";
-import { staffToolsEnabled } from "@/lib/staff";
 
-// Staff only: hidden from the user app until the staff console is built (see lib/staff.ts).
 export default function Page() {
-  if (!staffToolsEnabled) notFound();
-  return <AdminView />;
+  return <StaffOnly title="Admin" roles={["admin"]}><AdminView /></StaffOnly>;
 }

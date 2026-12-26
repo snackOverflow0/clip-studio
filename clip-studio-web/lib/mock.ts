@@ -33,6 +33,7 @@ export interface Clip {
   creator?: Creator;        // set on clips loaded from Supabase
   allowComments?: boolean;
   posterUrl?: string | null;
+  removed?: boolean;        // taken down by a moderator; only its creator and moderators can load it
 }
 
 export interface Comment {

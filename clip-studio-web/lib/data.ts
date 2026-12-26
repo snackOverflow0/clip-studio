@@ -32,6 +32,7 @@ interface ClipRow {
   share_count: number;
   save_count: number;
   created_at: string;
+  status: "published" | "removed";
   effect: { name: string } | null;
   creator: ProfileRow | null;
 }
@@ -48,7 +49,7 @@ interface CommentRow {
 
 const CLIP_SELECT =
   "id, creator_id, video_path, thumbnail_path, caption, sound_name, duration_seconds, location_name, allow_comments, " +
-  "view_count, like_count, comment_count, share_count, save_count, created_at, " +
+  "view_count, like_count, comment_count, share_count, save_count, created_at, status, " +
   "effect:ar_effects(name), creator:profiles!clips_creator_id_fkey(id, username, display_name, bio, avatar_url)";
 
 /** Stable avatar / poster hue from an id. */
@@ -108,6 +109,7 @@ function clipFromRow(r: ClipRow): Clip {
     allowComments: r.allow_comments,
     createdAt: r.created_at,
     hue: hueFrom(r.id),
+    removed: r.status === "removed",
   };
 }
 
@@ -141,6 +143,18 @@ export async function fetchClip(id: string): Promise<Clip | null> {
   if (!supabase) return null;
   const { data } = await supabase.from("clips").select(CLIP_SELECT).eq("id", id).maybeSingle();
   return data ? clipFromRow(data as unknown as ClipRow) : null;
+}
+
+/** Clips by id, for screens that also need removed ones (the database decides who may see those). */
+export async function fetchClipsById(ids: string[]): Promise<Map<string, Clip>> {
+  if (!supabase || ids.length === 0) return new Map();
+  const found = new Map<string, Clip>();
+  for (let i = 0; i < ids.length; i += 100) { // ids go in the URL, so long lists are split
+    const { data, error } = await supabase.from("clips").select(CLIP_SELECT).in("id", ids.slice(i, i + 100));
+    if (error) throw new Error(error.message);
+    ((data ?? []) as unknown as ClipRow[]).forEach((r) => found.set(r.id, clipFromRow(r)));
+  }
+  return found;
 }
 
 export async function fetchClipsByCreator(creatorId: string): Promise<Clip[]> {
@@ -409,11 +423,7 @@ export async function fetchNotifications(userId: string): Promise<Activity[]> {
     .eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
   const rows = (data ?? []) as unknown as { id: string; type: string; body: string; read_at: string | null; created_at: string; clip_id: string | null; actor: ProfileRow | null }[];
   const clipIds = [...new Set(rows.map((r) => r.clip_id).filter((x): x is string => !!x))];
-  const clips = new Map<string, Clip>();
-  if (clipIds.length) {
-    const { data: c } = await supabase.from("clips").select(CLIP_SELECT).in("id", clipIds);
-    ((c ?? []) as unknown as ClipRow[]).forEach((r) => clips.set(r.id, clipFromRow(r)));
-  }
+  const clips = await fetchClipsById(clipIds).catch(() => new Map<string, Clip>());
   return rows.map((r) => ({
     id: r.id, type: r.type, body: r.body, ago: ago(r.created_at), unread: !r.read_at,
     actor: r.actor ? creatorFromProfile(r.actor) : undefined,
@@ -432,6 +442,32 @@ export async function reportClip(clipId: string, reporterId: string, reason: str
   if (!supabase) return;
   const { error } = await supabase.from("reports").insert({ clip_id: clipId, reporter_id: reporterId, reason, details });
   if (error && !error.message.includes("duplicate")) throw new Error(error.message);
+}
+
+// ------------------------------------------------------------------ administration
+
+export type Role = "user" | "moderator" | "admin";
+export interface Account { user: Creator; role: Role; suspended: boolean }
+
+/** Newest accounts, or the ones matching a search, with their role and suspension. */
+export async function fetchAccounts(q: string): Promise<Account[]> {
+  if (!supabase) return [];
+  let query = supabase.from("profiles").select(`${PROFILE_COLS}, role, is_suspended`).order("created_at", { ascending: false }).limit(50);
+  if (q.trim()) query = query.or(`username.ilike.${like(q.trim())},display_name.ilike.${like(q.trim())}`);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as (ProfileRow & { role: Role; is_suspended: boolean })[];
+  const { data: stats } = await supabase.from("profile_stats").select("id, followers, following, likes").in("id", rows.map((r) => r.id));
+  const byId = new Map((stats ?? []).map((s) => [s.id as string, s as { followers: number; following: number; likes: number }]));
+  return rows.map((r) => ({ user: creatorFromProfile(r, byId.get(r.id)), role: r.role, suspended: r.is_suspended }));
+}
+
+/** Admins only: the database refuses this from anyone else. */
+export async function updateAccount(userId: string, patch: { role?: Role; is_suspended?: boolean }) {
+  if (!supabase) return;
+  const { data, error } = await supabase.from("profiles").update(patch).eq("id", userId).select("id");
+  if (error) throw new Error(error.message);
+  if (data.length === 0) throw new Error("Only administrators can change accounts.");
 }
 
 // ------------------------------------------------------------------ creator studio
