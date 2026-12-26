@@ -2,6 +2,22 @@
 
 Decisions and next steps for Clip Studio.
 
+## Direct messages (Dec 27, 2026)
+
+"Message" on profiles did nothing. It now opens a conversation. Inbox has a Messages row with the unread count.
+
+**Decisions**
+- Only the two people can read a conversation. Moderators can't.
+- Anyone can write to anyone, so migration `0018_direct_messages.sql` sets limits in the database: 3 messages until the person
+  replies or follows you, 20 a minute, and 20 new people a day. Suspended accounts can't send.
+- You can block someone. Neither of you can then write, and they aren't told.
+- Tap your own message to delete it for both people. Messages can't be edited.
+- New messages arrive live. The page also checks every 20 seconds in case the connection drops.
+
+**Known limits**
+- Until `0018` is run on the live database, the page says messages aren't available yet.
+- Text only: no photos, clips or group chats. A message can't be reported to moderators yet.
+
 ## Add sound on the camera page (Dec 27, 2026)
 
 "Add sound" did nothing. It now opens the same five tracks as the editor.
@@ -146,4 +162,5 @@ Views from shared clip links weren't saved at all.
 ## Next steps
 
 1. Try the editor, posting and caption ideas on a real iPhone and Android phone.
-2. Finish or hide the buttons that do nothing yet: Message.
+2. Run migrations 0016 to 0018 on the live database, in order.
+3. Let people report a message.
