@@ -16,10 +16,11 @@ export function clock(seconds: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** Splits a caption into plain text and #hashtags / @mentions so they can be styled and linked. */
+/** Splits a caption into plain text and #hashtags / @mentions so they can be styled and linked.
+ *  Hashtags stop where the database stops them (sync_clip_hashtags), so "#sunset." links to /tag/sunset. */
 export function captionParts(caption: string): { text: string; kind: "text" | "tag" | "mention" }[] {
   return caption
-    .split(/([#@][A-Za-z0-9_.]+)/g)
+    .split(/(#[A-Za-z0-9_]{1,50}|@[A-Za-z0-9_.]+)/g)
     .filter(Boolean)
     .map((text) => ({ text, kind: text.startsWith("#") ? "tag" : text.startsWith("@") ? "mention" : "text" }));
 }
