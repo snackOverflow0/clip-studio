@@ -118,6 +118,7 @@ export default function InboxPage() {
             const actor = n.actor;
             const clip = n.clip;
             const system = isSystem(n.type);
+            const follows = !!actor && (followed[actor.id] ?? !!n.followed);
             const Badge = n.type === "like" ? HeartIcon : n.type === "follow" ? UserIcon : system ? ShieldIcon : CommentIcon;
             return (
               <li key={n.id} className={`flex items-center gap-3 px-4 py-3 ${n.unread && !readAll ? "bg-coral/5" : ""}`}>
@@ -146,9 +147,9 @@ export default function InboxPage() {
                     {clip.posterUrl && <img src={clip.posterUrl} alt="" className="h-full w-full object-cover" />}
                   </Link>
                 ) : n.type === "follow" && actor ? (
-                  <button onClick={() => followBack(actor.id)} disabled={followed[actor.id]}
+                  <button onClick={() => followBack(actor.id)} disabled={follows}
                     className="rounded-lg bg-coral-fill px-3 py-1.5 text-xs font-semibold text-white disabled:bg-surface disabled:text-fg">
-                    {followed[actor.id] ? "Following" : "Follow back"}
+                    {follows ? "Following" : "Follow back"}
                   </button>
                 ) : null}
               </li>

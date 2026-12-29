@@ -464,6 +464,8 @@ export interface Activity {
   unread: boolean;
   actor?: Creator;
   clip?: Clip;
+  /** For new followers: you already follow them back. */
+  followed?: boolean;
 }
 
 export async function fetchNotifications(userId: string): Promise<Activity[]> {
@@ -473,11 +475,17 @@ export async function fetchNotifications(userId: string): Promise<Activity[]> {
     .eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
   const rows = (data ?? []) as unknown as { id: string; type: string; body: string; read_at: string | null; created_at: string; clip_id: string | null; actor: ProfileRow | null }[];
   const clipIds = [...new Set(rows.map((r) => r.clip_id).filter((x): x is string => !!x))];
-  const clips = await fetchClipsById(clipIds).catch(() => new Map<string, Clip>());
+  const followers = [...new Set(rows.flatMap((r) => (r.type === "follow" && r.actor ? [r.actor.id] : [])))];
+  const [clips, follows] = await Promise.all([
+    fetchClipsById(clipIds).catch(() => new Map<string, Clip>()),
+    followers.length ? supabase.from("follows").select("following_id").eq("follower_id", userId).in("following_id", followers) : { data: [] },
+  ]);
+  const followed = new Set((follows.data ?? []).map((f) => f.following_id as string));
   return rows.map((r) => ({
     id: r.id, type: r.type, body: r.body, ago: ago(r.created_at), unread: !r.read_at,
     actor: r.actor ? creatorFromProfile(r.actor) : undefined,
     clip: r.clip_id ? clips.get(r.clip_id) : undefined,
+    followed: !!r.actor && followed.has(r.actor.id),
   }));
 }
 
