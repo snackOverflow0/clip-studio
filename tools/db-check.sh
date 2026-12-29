@@ -12,4 +12,5 @@ psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/moderation.sql
 psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/views.sql
 psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/replies.sql
 psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/messages.sql
+psql -d "$DB" -v ON_ERROR_STOP=1 -f checks/deletes.sql
 echo "Database check passed."
