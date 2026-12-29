@@ -327,6 +327,13 @@ export async function addComment(clipId: string, userId: string, body: string, p
   return id;
 }
 
+/** Deletes a comment and its replies. The database allows its author, the clip's creator and moderators. */
+export async function deleteComment(commentId: string) {
+  if (!supabase) return;
+  const { data, error } = await supabase.from("comments").delete().eq("id", commentId).select("id");
+  if (error || data.length === 0) throw new Error("Couldn't delete the comment. Try again.");
+}
+
 // ------------------------------------------------------------------ uploads
 
 /** Uploads the video (and cover image) to Storage, then creates the clip row. Returns the clip id. */

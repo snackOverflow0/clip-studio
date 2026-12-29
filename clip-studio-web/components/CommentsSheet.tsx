@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Avatar from "./Avatar";
 import { HeartIcon, SmileIcon, XIcon } from "./icons";
 import { useAuth } from "@/lib/auth";
-import { addComment, fetchCommentLikes, fetchComments, setCommentLiked } from "@/lib/data";
+import { addComment, deleteComment, fetchCommentLikes, fetchComments, setCommentLiked } from "@/lib/data";
 import { comments as sampleComments, creatorById, type Clip, type Comment } from "@/lib/mock";
 import { compact } from "@/lib/format";
 
@@ -13,9 +13,9 @@ import { compact } from "@/lib/format";
 // `docked` (computers, on the feed) puts the panel beside the player instead of over it,
 // the way the big short-video sites do, so the clip keeps playing while you read.
 export default function CommentsSheet({
-  clip, live = false, docked = false, onClose, onPosted,
-}: { clip: Clip | null; live?: boolean; docked?: boolean; onClose: () => void; onPosted?: (clipId: string) => void }) {
-  const { session, user, requireAuth } = useAuth();
+  clip, live = false, docked = false, onClose, onCount,
+}: { clip: Clip | null; live?: boolean; docked?: boolean; onClose: () => void; onCount?: (clipId: string, change: number) => void }) {
+  const { session, user, role, requireAuth } = useAuth();
   const [list, setList] = useState<Comment[] | null>(null);
   const [text, setText] = useState("");
   const [liked, setLiked] = useState<Record<string, boolean>>({});
@@ -24,6 +24,7 @@ export default function CommentsSheet({
   const [error, setError] = useState("");
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({}); // comments whose replies are all shown
+  const [deleting, setDeleting] = useState<string | null>(null); // the comment being asked about
   const input = useRef<HTMLInputElement>(null);
 
   // Parents key this component by clip id, so the list starts empty (spinner) for each clip.
@@ -76,11 +77,32 @@ export default function CommentsSheet({
       setList((l) => replyTo ? [...(l ?? []), added] : [added, ...(l ?? [])]);
       if (replyTo) setOpen((o) => ({ ...o, [rootOf(replyTo).id]: true }));
       setText(""); setReplyTo(null);
-      onPosted?.(clip.id);
+      onCount?.(clip.id, 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't post your comment.");
     } finally { setBusy(false); }
   });
+
+  const canDelete = (c: Comment) => live && !!session && (c.userId === session.user.id || clip.creatorId === session.user.id || role !== "user");
+
+  const remove = async (c: Comment) => {
+    setBusy(true); setError("");
+    try {
+      await deleteComment(c.id);
+      // Its replies go with it, however deep they are.
+      const gone = new Set([c.id]);
+      const all = list ?? [];
+      for (let before = 0; before !== gone.size;) {
+        before = gone.size;
+        for (const x of all) if (x.parentId && gone.has(x.parentId)) gone.add(x.id);
+      }
+      setList((l) => (l ?? []).filter((x) => !gone.has(x.id)));
+      if (replyTo && gone.has(replyTo.id)) setReplyTo(null);
+      onCount?.(clip.id, -gone.size);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't delete the comment. Try again.");
+    } finally { setBusy(false); setDeleting(null); }
+  };
 
   const row = (c: Comment, size: number, answers?: Comment) => {
     const u = authorOf(c);
@@ -97,6 +119,10 @@ export default function CommentsSheet({
           <p className="mt-1 text-xs text-muted">
             {c.ago}
             {!closed && <> · <button onClick={() => startReply(c)} aria-label={`Reply to ${u.username}`} className="-my-2 py-2 font-semibold">Reply</button></>}
+            {canDelete(c) && (deleting === c.id ? (
+              <> · <button onClick={() => remove(c)} disabled={busy} className="-my-2 py-2 font-semibold text-coral-ink disabled:opacity-40">Delete for good</button>
+                {" "}· <button onClick={() => setDeleting(null)} disabled={busy} className="-my-2 py-2 font-semibold">Keep</button></>
+            ) : <> · <button onClick={() => setDeleting(c.id)} aria-label={`Delete comment by ${u.username}`} className="-my-2 py-2 font-semibold">Delete</button></>)}
           </p>
         </div>
         <button onClick={() => requireAuth(() => {

@@ -121,7 +121,7 @@ export default function ClipView() {
         docked={desktop}
         live={live}
         onClose={() => setComments(false)}
-        onPosted={() => setClip((c) => (c ? { ...c, comments: c.comments + 1 } : c))}
+        onCount={(_, change) => setClip((c) => (c ? { ...c, comments: Math.max(0, c.comments + change) } : c))}
       />
       <ShareSheet clip={share ? clip : null} onClose={() => setShare(false)} onDeleted={() => router.replace("/profile")} />
     </div>
