@@ -130,7 +130,8 @@ export async function fetchFeed(kind: "foryou" | "following", userId?: string | 
   let q = supabase.from("clips").select(CLIP_SELECT).eq("status", "published").order("created_at", { ascending: false }).limit(30);
   if (kind === "following") {
     if (!userId) return [];
-    const { data: f } = await supabase.from("follows").select("following_id").eq("follower_id", userId);
+    const { data: f, error: failed } = await supabase.from("follows").select("following_id").eq("follower_id", userId);
+    if (failed) throw new Error(failed.message);
     const ids = (f ?? []).map((x) => x.following_id as string);
     if (ids.length === 0) return [];
     q = q.in("creator_id", ids);
@@ -142,7 +143,8 @@ export async function fetchFeed(kind: "foryou" | "following", userId?: string | 
 
 export async function fetchClip(id: string): Promise<Clip | null> {
   if (!supabase) return null;
-  const { data } = await supabase.from("clips").select(CLIP_SELECT).eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("clips").select(CLIP_SELECT).eq("id", id).maybeSingle();
+  if (error && error.code !== "22P02") throw new Error(error.message); // 22P02: a mistyped address, so no such clip
   return data ? clipFromRow(data as unknown as ClipRow) : null;
 }
 
@@ -160,7 +162,8 @@ export async function fetchClipsById(ids: string[]): Promise<Map<string, Clip>> 
 
 export async function fetchClipsByCreator(creatorId: string): Promise<Clip[]> {
   if (!supabase) return [];
-  const { data } = await supabase.from("clips").select(CLIP_SELECT).eq("creator_id", creatorId).order("created_at", { ascending: false });
+  const { data, error } = await supabase.from("clips").select(CLIP_SELECT).eq("creator_id", creatorId).order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as ClipRow[]).map(clipFromRow);
 }
 
@@ -181,7 +184,8 @@ export async function fetchProfile(by: { username?: string; id?: string }): Prom
   if (!supabase) return null;
   let q = supabase.from("profiles").select("id, username, display_name, bio, avatar_url");
   q = by.id ? q.eq("id", by.id) : q.eq("username", (by.username ?? "").toLowerCase());
-  const { data } = await q.maybeSingle();
+  const { data, error } = await q.maybeSingle();
+  if (error) throw new Error(error.message);
   if (!data) return null;
   const p = data as ProfileRow;
   const { data: s } = await supabase.from("profile_stats").select("followers, following, likes").eq("id", p.id).maybeSingle();
@@ -408,7 +412,8 @@ const like = (q: string) => `%${q.replace(/[,()]/g, " ").replace(/[\\%_]/g, (c) 
 
 export async function fetchExplore(limit = 60): Promise<Clip[]> {
   if (!supabase) return [];
-  const { data } = await supabase.from("clips").select(CLIP_SELECT).eq("status", "published").order("created_at", { ascending: false }).limit(limit);
+  const { data, error } = await supabase.from("clips").select(CLIP_SELECT).eq("status", "published").order("created_at", { ascending: false }).limit(limit);
+  if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as ClipRow[]).map(clipFromRow);
 }
 

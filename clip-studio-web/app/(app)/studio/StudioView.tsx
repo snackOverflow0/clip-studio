@@ -33,7 +33,7 @@ const lastDays = (n: number) => Array.from({ length: n }, (_, i) => { const d = 
 // Your real numbers: views and completions per day, per-clip stats and views by hour come
 // from creator_daily_views, creator_clip_stats and creator_views_by_hour (migration 0007).
 async function loadReal(userId: string): Promise<StudioData> {
-  const [stats, myClips] = await Promise.all([fetchStudio(), fetchClipsByCreator(userId)]);
+  const [stats, myClips] = await Promise.all([fetchStudio(), fetchClipsByCreator(userId).catch(() => [])]);
   const byDay = new Map((stats?.daily ?? []).map((d) => [d.day, d]));
   const byClip = new Map(myClips.map((c) => [c.id, c]));
   const hours = Array.from({ length: 24 }, (_, h) => stats?.hourly.find((x) => x.hour === h)?.views ?? 0);

@@ -13,6 +13,7 @@ import { fetchExplore, fetchTrendingTags, searchClips, searchProfiles } from "@/
 import { hasSupabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import Loading from "@/components/Loading";
+import LoadError from "@/components/LoadError";
 import { compact } from "@/lib/format";
 
 type Scope = "top" | "clips" | "people" | "tags";
@@ -61,7 +62,9 @@ function Explore({ initial }: { initial: string }) {
   const query = q.trim().toLowerCase().replace(/^#/, "");
 
   // Real clips, people and hashtags from the database (samples only when there is none).
-  const all = useLoad("explore", () => (hasSupabase ? fetchExplore() : Promise.resolve(sampleClips)));
+  // `all` is null when the clips couldn't be loaded.
+  const [attempt, setAttempt] = useState(0);
+  const all = useLoad(`explore:${attempt}`, () => (hasSupabase ? fetchExplore().catch(() => null) : Promise.resolve(sampleClips)));
   const tags = useLoad("tags", () => (hasSupabase ? fetchTrendingTags(20) : Promise.resolve(sampleTags)));
 
   // Search as you type, a moment after the typing stops.
@@ -139,7 +142,7 @@ function Explore({ initial }: { initial: string }) {
                 </button>
               ))}
             </div>
-            {all === undefined ? <Loading /> : grid.length ? (
+            {all === undefined ? <Loading /> : all === null ? <LoadError what="clips" onRetry={() => setAttempt((n) => n + 1)} /> : grid.length ? (
               <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {grid.map((c, i) => <ClipTile key={c.id} clip={c} details badge={cat === "trending" && i < 3 ? `#${i + 1}` : undefined} />)}
               </div>

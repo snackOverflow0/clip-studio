@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import ClipCard from "@/components/ClipCard";
 import CommentsSheet from "@/components/CommentsSheet";
+import LoadError from "@/components/LoadError";
 import ShareSheet from "@/components/ShareSheet";
 import { ArrowLeftIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
@@ -22,6 +23,8 @@ export default function ClipView() {
   const uid = session?.user.id ?? null;
   const [clip, setClip] = useState<Clip | null | undefined>(undefined);
   const [live, setLive] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const desktop = useMediaQuery(DESKTOP);
   const [muted, setMuted] = useState(true);
   const [volume, setVolume] = useState(1);
@@ -37,15 +40,17 @@ export default function ClipView() {
     const sample = clipById(id ?? "");
     let cancelled = false;
     const load = !hasSupabase ? Promise.resolve({ c: sample ?? null, real: false }) : fetchClip(id ?? "").then((c) => ({ c, real: !!c }));
-    load.then(({ c, real }) => { if (!cancelled) { setClip(c); setLive(real); } });
+    load.then(({ c, real }) => { if (!cancelled) { setClip(c); setLive(real); setFailed(false); } })
+      .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, attempt]);
 
   useEffect(() => {
     if (!live || !clip || !uid) return;
     fetchEngagement(uid, [clip.id]).then((e) => { setL(e.liked.has(clip.id)); setS(e.saved.has(clip.id)); setF(e.following.has(clip.creatorId)); });
   }, [live, clip, uid]);
 
+  if (failed && !clip) return <LoadError what="this clip" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />;
   if (clip === undefined) return <div className="grid flex-1 place-items-center"><span className="size-8 animate-spin rounded-full border-2 border-coral border-t-transparent" /></div>;
   if (!clip) {
     return (

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Avatar from "@/components/Avatar";
 import Loading from "@/components/Loading";
+import LoadError from "@/components/LoadError";
 import Sheet from "@/components/Sheet";
 import { ArrowLeftIcon, MoreIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
@@ -79,6 +80,8 @@ function Chat({ me, name }: { me: string; name: string }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [options, setOptions] = useState(false);
   const [picked, setPicked] = useState<Message | null>(null); // the message being deleted
   const scroller = useRef<HTMLElement>(null);
@@ -89,8 +92,9 @@ function Chat({ me, name }: { me: string; name: string }) {
     let stopped = false;
     let stopWatching = () => {};
     (async () => {
-      const user = await fetchProfile({ username: name });
+      const user = await fetchProfile({ username: name }).catch(() => undefined);
       if (stopped) return;
+      setFailed(user === undefined);
       setOther(user);
       if (!user || user.id === me) return;
       // Newer messages are added to the ones on screen, so older pages stay loaded.
@@ -111,7 +115,7 @@ function Chat({ me, name }: { me: string; name: string }) {
       if (!stopped) stopWatching = watchMessages(me, () => { load(); });
     })();
     return () => { stopped = true; stopWatching(); };
-  }, [me, name]);
+  }, [me, name, attempt]);
 
   // Stay at the newest message, unless you scrolled up to read. Older pages don't move the view.
   useLayoutEffect(() => {
@@ -126,6 +130,7 @@ function Chat({ me, name }: { me: string; name: string }) {
   const closeOptions = useCallback(() => setOptions(false), []);
   const closePicked = useCallback(() => setPicked(null), []);
 
+  if (failed) return <><Top /><LoadError what="this conversation" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} /></>;
   if (other === undefined) return <Loading />;
   if (other === null) return <Notice text="This account doesn't exist" />;
   if (other.id === me) return <Notice text="You can't message yourself" />;

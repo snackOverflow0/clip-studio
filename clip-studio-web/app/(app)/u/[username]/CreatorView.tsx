@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import LoadError from "@/components/LoadError";
 import PageHeader from "@/components/PageHeader";
 import ProfileView from "@/components/ProfileView";
 import BottomNav from "@/components/BottomNav";
@@ -19,19 +20,24 @@ export default function CreatorView() {
   const sample = hasSupabase ? undefined : creators.find((c) => c.username === name);
   const [user, setUser] = useState<Creator | null | undefined>(sample ?? (hasSupabase ? undefined : null));
   const [clips, setClips] = useState<Clip[] | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (sample || !hasSupabase) return;
     fetchProfile({ username: name }).then(async (p) => {
       setUser(p);
       if (p) setClips(await fetchClipsByCreator(p.id));
-    });
-  }, [name, sample]);
+      setFailed(false);
+    }).catch(() => setFailed(true));
+  }, [name, sample, attempt]);
 
   return (
     <>
       <PageHeader title={user ? user.displayName : "Profile"} back />
-      {user === undefined || (user && !sample && clips === undefined) ? (
+      {failed && (!user || !clips) ? (
+        <LoadError what="this profile" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />
+      ) : user === undefined || (user && !sample && clips === undefined) ? (
         <div className="grid flex-1 place-items-center"><span className="size-8 animate-spin rounded-full border-2 border-coral border-t-transparent" /></div>
       ) : user ? (
         <ProfileView user={user} isMe={!!session && session.user.id === user.id} realClips={sample ? undefined : clips} />
