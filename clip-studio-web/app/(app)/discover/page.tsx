@@ -86,6 +86,11 @@ function Explore({ initial }: { initial: string }) {
   });
   const results = query ? (found && debounced === query ? { ...found, tags: (tags ?? []).filter((t) => t.tag.toLowerCase().includes(query)) } : undefined) : null;
 
+  // How many results each tab has, so an empty tab can say so and point to the others.
+  const counts = results && { clips: results.clips.length, people: results.people.length, tags: results.tags.length };
+  const total = counts ? counts.clips + counts.people + counts.tags : 0;
+  const shown = !counts || scope === "top" ? total : counts[scope];
+
   const grid = useMemo(() => {
     const list = (all ?? []).filter((c) => inCategory(c, cat));
     return cat === "trending" ? [...list].sort((a, b) => b.views + b.likes * 5 - (a.views + a.likes * 5)) : list;
@@ -203,8 +208,13 @@ function Explore({ initial }: { initial: string }) {
                 <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">{results.clips.map((c) => <ClipTile key={c.id} clip={c} details />)}</div>
               </section>
             )}
-            {results.people.length + results.tags.length + results.clips.length === 0 && (
+            {total === 0 ? (
               <p className="py-16 text-center text-sm text-muted">No results for &ldquo;{q}&rdquo;. Try another word or hashtag.</p>
+            ) : shown === 0 && (
+              <div className="py-16 text-center text-sm text-muted">
+                <p>No {scope === "tags" ? "hashtags" : scope} match &ldquo;{q}&rdquo;.</p>
+                <button onClick={() => setScope("top")} className="mt-3 rounded-lg bg-surface px-5 py-2.5 font-semibold text-fg hover:bg-surface-2">See all results</button>
+              </div>
             )}
           </div>
         )}
