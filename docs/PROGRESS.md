@@ -2,6 +2,18 @@
 
 Decisions and next steps for Clip Studio.
 
+## Daily improvements (Dec 29, 2026)
+
+**Decisions**
+- The password reset email opens a "Choose a new password" window. Before, it only logged people in.
+- You can delete your own clips from Share. A clip removed by moderators can't be deleted, so its reports and appeal stay.
+- Comments can be deleted by their author, the clip's creator and moderators. Replies go with the comment.
+- When clips or profiles can't load, the page says so and offers Try again instead of looking empty.
+- No database change was needed. `checks/deletes.sql` tests who can delete.
+
+**Known limits**
+- Supabase retries a failed request by itself first, so Try again can take several seconds to appear.
+
 ## Direct messages (Dec 27, 2026)
 
 "Message" on profiles did nothing. It now opens a conversation. Inbox has a Messages row with the unread count.
