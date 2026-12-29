@@ -377,6 +377,21 @@ export async function publishClip(input: {
   return id;
 }
 
+/** Deletes the user's own clip with its likes, comments and views, then its video and cover files. */
+export async function deleteClip(clipId: string, userId: string) {
+  if (!supabase) return;
+  const { data, error } = await supabase.from("clips").delete().eq("id", clipId).eq("creator_id", userId).select("video_path, thumbnail_path");
+  if (error) throw new Error("Couldn't delete the clip. Try again.");
+  if (data.length === 0) throw new Error("This clip was already deleted.");
+  // The clip is gone from the app at this point, so a file that stays behind isn't an error.
+  const { video_path, thumbnail_path } = data[0] as { video_path: string; thumbnail_path: string | null };
+  const mine = (p: string | null): p is string => !!p && p.startsWith(`${userId}/`);
+  await Promise.allSettled([
+    mine(video_path) && supabase.storage.from("clips").remove([video_path]),
+    mine(thumbnail_path) && supabase.storage.from("thumbnails").remove([thumbnail_path]),
+  ]);
+}
+
 // ------------------------------------------------------------------ explore and search
 
 const PROFILE_COLS = "id, username, display_name, bio, avatar_url";

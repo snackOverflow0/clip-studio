@@ -123,7 +123,7 @@ export default function ClipView() {
         onClose={() => setComments(false)}
         onPosted={() => setClip((c) => (c ? { ...c, comments: c.comments + 1 } : c))}
       />
-      <ShareSheet clip={share ? clip : null} onClose={() => setShare(false)} />
+      <ShareSheet clip={share ? clip : null} onClose={() => setShare(false)} onDeleted={() => router.replace("/profile")} />
     </div>
   );
 }

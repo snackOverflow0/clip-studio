@@ -253,7 +253,7 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
         onClose={() => setCommentsFor(null)}
         onPosted={(id) => bump(id, "comments", 1)}
       />
-      <ShareSheet clip={shareFor} onClose={() => setShareFor(null)} />
+      <ShareSheet clip={shareFor} onClose={() => setShareFor(null)} onDeleted={(id) => setList((l) => l?.filter((c) => c.id !== id) ?? l)} />
     </div>
   );
 }
