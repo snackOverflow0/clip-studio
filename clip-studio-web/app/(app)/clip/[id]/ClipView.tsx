@@ -32,7 +32,7 @@ export default function ClipView() {
   const [liked, setL] = useState(false);
   const [saved, setS] = useState(false);
   const [following, setF] = useState(false);
-  const [comments, setComments] = useState(false);
+  const [comments, setComments] = useState<boolean | null>(null); // null until opened or closed by hand
   const [share, setShare] = useState(false);
   const viewed = useRef<string | null>(null); // one view each time the page is opened
 
@@ -49,6 +49,8 @@ export default function ClipView() {
     if (!live || !clip || !uid) return;
     fetchEngagement(uid, [clip.id]).then((e) => { setL(e.liked.has(clip.id)); setS(e.saved.has(clip.id)); setF(e.following.has(clip.creatorId)); });
   }, [live, clip, uid]);
+
+  const showComments = comments ?? desktop; // computers start with the comments open
 
   if (failed && !clip) return <LoadError what="this clip" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />;
   if (clip === undefined) return <div className="grid flex-1 place-items-center"><span className="size-8 animate-spin rounded-full border-2 border-coral border-t-transparent" /></div>;
@@ -111,7 +113,7 @@ export default function ClipView() {
           setF(next);
           if (live && uid) setFollowing(uid, clip.creatorId, next).catch(() => setF(!next));
         })}
-        onOpenComments={() => setComments((c) => !c)}
+        onOpenComments={() => setComments(!showComments)}
         onOpenShare={() => setShare(true)}
         onWatched={(w) => {
           if (!live || viewed.current === clip.id) return;
@@ -122,7 +124,7 @@ export default function ClipView() {
       </div>
       <CommentsSheet
         key={clip.id}
-        clip={comments || desktop ? clip : null}
+        clip={showComments ? clip : null}
         docked={desktop}
         live={live}
         onClose={() => setComments(false)}
