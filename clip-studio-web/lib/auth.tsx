@@ -2,14 +2,14 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
+import { openedFromReset, supabase } from "./supabase";
 import { creatorFromProfile, type ProfileRow } from "./data";
 import type { Creator } from "./mock";
 
 // Who is signed in, plus a way for any screen to open the login modal.
 // Without Supabase configured, nobody is signed in and the modal explains how to connect it.
 
-export type AuthView = "methods" | "email" | "link" | "signup";
+export type AuthView = "methods" | "email" | "link" | "signup" | "newPassword";
 
 interface AuthValue {
   ready: boolean;
@@ -50,10 +50,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await loadProfile(data.session);
       setReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+    let resetting = openedFromReset;
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
       loadProfile(s);
-      if (s) setModal(null);
+      if (!s) return;
+      // A reset link signs the person in, so ask for the new password right away.
+      if (resetting || event === "PASSWORD_RECOVERY") setModal("newPassword");
+      else setModal((m) => (m === "newPassword" ? m : null));
+      resetting = false;
     });
     return () => data.subscription.unsubscribe();
   }, [loadProfile]);

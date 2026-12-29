@@ -32,6 +32,9 @@ function MethodButton({ icon, children, onClick }: { icon: ReactNode; children: 
 
 const field = "h-12 w-full rounded-xl border border-line bg-surface px-4 text-[15px] outline-none transition placeholder:text-muted focus:border-coral";
 
+const PASSWORD_RULE = "Use 8+ characters with letters and numbers.";
+const strongEnough = (p: string) => p.length >= 8 && /[a-zA-Z]/.test(p) && /\d/.test(p);
+
 export default function AuthModal() {
   const { modal, openLogin, closeLogin } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -70,6 +73,14 @@ export default function AuthModal() {
     setBusy(true); setError("");
     try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
+
+  const saveNewPassword = (e: FormEvent) => { e.preventDefault(); run(async () => {
+    if (!strongEnough(password)) throw new Error(PASSWORD_RULE);
+    const { error } = await supabase!.auth.updateUser({ password });
+    if (error) throw new Error(error.message);
+    setPassword("");
+    setNotice("Your new password is saved, and you're logged in.");
+  }); };
 
   const google = () => run(async () => {
     const { error } = await supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
@@ -115,7 +126,7 @@ export default function AuthModal() {
   const nextEmail = (e: FormEvent) => {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email address.");
-    if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) return setError("Use 8+ characters with letters and numbers.");
+    if (!strongEnough(password)) return setError(PASSWORD_RULE);
     setError("");
     if (!username) setUsername(email.split("@")[0].toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24));
     setStep(2);
@@ -135,8 +146,9 @@ export default function AuthModal() {
   }); };
 
   const isSignup = modal === "signup";
-  const title = isSignup ? "Sign up for Clip Studio" : modal === "methods" ? "Log in to Clip Studio" : modal === "link" ? "Log in with a link" : "Log in";
-  const back = modal !== "methods" && !(isSignup && step === 0) ? () => (isSignup ? setStep((s) => s - 1) : go("methods")) : null;
+  const isReset = modal === "newPassword";
+  const title = isSignup ? "Sign up for Clip Studio" : modal === "methods" ? "Log in to Clip Studio" : modal === "link" ? "Log in with a link" : isReset ? "Choose a new password" : "Log in";
+  const back = modal !== "methods" && !isReset && !(isSignup && step === 0) ? () => (isSignup ? setStep((s) => s - 1) : go("methods")) : null;
 
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center p-4">
@@ -183,6 +195,17 @@ export default function AuthModal() {
                   <p className="text-sm text-muted">We&apos;ll email you a one-time link. No password needed, and new accounts are created automatically.</p>
                   <input className={field} type="email" autoComplete="email" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} required />
                   <button disabled={busy || !email} className="coral-gradient h-12 w-full rounded-xl text-[15px] font-bold text-white disabled:opacity-40">{busy ? "Sending…" : "Send login link"}</button>
+                </form>
+              )}
+
+              {isReset && (
+                <form onSubmit={saveNewPassword} className="space-y-3">
+                  <div className="relative">
+                    <input className={`${field} pr-16`} type={showPw ? "text" : "password"} autoComplete="new-password" placeholder="New password" aria-label="New password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                    <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">{showPw ? "Hide" : "Show"}</button>
+                  </div>
+                  <p className="text-xs text-muted">{PASSWORD_RULE}</p>
+                  <button disabled={busy || !password} className="coral-gradient h-12 w-full rounded-xl text-[15px] font-bold text-white disabled:opacity-40">{busy ? "Saving…" : "Save password"}</button>
                 </form>
               )}
 
@@ -246,7 +269,9 @@ export default function AuthModal() {
         </div>
 
         <div className="border-t border-line py-4 text-center text-sm">
-          {isSignup ? (
+          {isReset ? (
+            <button onClick={closeLogin} className="font-semibold text-coral-ink">{notice ? "Done" : "Not now"}</button>
+          ) : isSignup ? (
             <>Already have an account? <button onClick={() => go("methods")} className="font-semibold text-coral-ink">Log in</button></>
           ) : (
             <>Don&apos;t have an account? <button onClick={() => go("signup")} className="font-semibold text-coral-ink">Sign up</button></>
