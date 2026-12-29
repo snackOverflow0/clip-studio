@@ -134,6 +134,11 @@ export default function CreatePage() {
   const finish = useCallback(async (blob: Blob, source: "camera" | "upload") => {
     const url = URL.createObjectURL(blob);
     const read = await readDuration(url);
+    if (source === "upload" && !(Number.isFinite(read) && read > 0)) {
+      URL.revokeObjectURL(url);
+      setError("This browser can't open that video. Try another one, or save it as an MP4 (H.264) first.");
+      return;
+    }
     const duration = Number.isFinite(read) && read > 0 ? read : recordedSecs.current;
     setDraft({
       url, mimeType: blob.type || "video/webm", duration,
@@ -308,7 +313,7 @@ export default function CreatePage() {
         note="Tap to listen. The sound plays while you record, and the microphone stays off." />
 
       <input ref={fileInput} type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden"
-        onChange={(e) => onUpload(e.target.files?.[0])} />
+        onChange={(e) => { onUpload(e.target.files?.[0]); e.target.value = ""; }} />
     </div>
   );
 }

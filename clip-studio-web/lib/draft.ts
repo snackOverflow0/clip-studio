@@ -59,12 +59,14 @@ export function clearDraft() {
   changed();
 }
 
-/** Reads a video file's duration in seconds. */
+/** Reads a video file's duration in seconds, or 0 when this browser can't show its picture. */
 export function readDuration(url: string): Promise<number> {
   return new Promise((resolve) => {
     const v = document.createElement("video");
     v.preload = "metadata";
     v.onloadedmetadata = () => {
+      // Some formats, such as an iPhone's HEVC in some browsers, load with the sound only.
+      if (!v.videoWidth) { resolve(0); return; }
       // MediaRecorder webm files can report Infinity until seeked; nudge to get the real length.
       if (v.duration === Infinity) {
         v.currentTime = 1e9;
