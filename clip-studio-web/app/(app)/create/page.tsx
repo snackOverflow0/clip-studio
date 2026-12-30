@@ -34,6 +34,7 @@ export default function CreatePage() {
   const face = useRef<FaceBox | null>(null);
   const frameNo = useRef(0);
   const music = useRef<MusicPreview | null>(null);
+  const countdownTimer = useRef(0);
 
   const [cam, setCam] = useState<CamState>("starting");
   const [facing, setFacing] = useState<"user" | "environment">("user");
@@ -96,6 +97,17 @@ export default function CreatePage() {
   useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
 
   useEffect(() => () => { music.current?.close(); music.current = null; }, []);
+
+  // Leaving during a recording or its countdown throws it away. The page can stay in memory, so
+  // otherwise it would still be recording on return, and then jump to the editor by itself.
+  useEffect(() => () => {
+    window.clearInterval(countdownTimer.current);
+    setCountdown(0);
+    const rec = recorder.current;
+    recorder.current = null;
+    if (rec && rec.state !== "inactive") { rec.onstop = null; rec.stop(); }
+    setRecording(false);
+  }, []);
 
   // Picking a sound plays it. It stops with the sheet, and plays again from the start while recording.
   const pickSound = (name: string | null) => {
@@ -184,9 +196,9 @@ export default function CreatePage() {
     if (!timer) return beginRecording();
     let n = 3;
     setCountdown(n);
-    const id = window.setInterval(() => {
+    countdownTimer.current = window.setInterval(() => {
       n -= 1;
-      if (n <= 0) { window.clearInterval(id); setCountdown(0); beginRecording(); }
+      if (n <= 0) { window.clearInterval(countdownTimer.current); setCountdown(0); beginRecording(); }
       else setCountdown(n);
     }, 1000);
   };
