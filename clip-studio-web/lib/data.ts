@@ -170,10 +170,12 @@ export async function fetchClipsByCreator(creatorId: string): Promise<Clip[]> {
 /** Clips the user saved or liked, newest first. */
 export async function fetchCollection(userId: string, table: "saves" | "likes"): Promise<Clip[]> {
   if (!supabase) return [];
-  const { data: rows } = await supabase.from(table).select("clip_id, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(60);
+  const { data: rows, error: failed } = await supabase.from(table).select("clip_id, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(60);
+  if (failed) throw new Error(failed.message);
   const ids = (rows ?? []).map((r) => r.clip_id as string);
   if (ids.length === 0) return [];
-  const { data } = await supabase.from("clips").select(CLIP_SELECT).in("id", ids).eq("status", "published");
+  const { data, error } = await supabase.from("clips").select(CLIP_SELECT).in("id", ids).eq("status", "published");
+  if (error) throw new Error(error.message);
   const byId = new Map(((data ?? []) as unknown as ClipRow[]).map((r) => [r.id, clipFromRow(r)]));
   return ids.map((id) => byId.get(id)).filter((c): c is Clip => !!c);
 }

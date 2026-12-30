@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "./Avatar";
 import ClipTile from "./ClipTile";
+import Loading from "./Loading";
+import LoadError from "./LoadError";
 import { BookmarkIcon, ChartIcon, HeartIcon, LinkIcon, VerifiedIcon, VideoIcon } from "./icons";
 import { clips, clipsByCreator, type Clip, type Creator } from "@/lib/mock";
 import { useAuth } from "@/lib/auth";
@@ -40,17 +42,23 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
     if (live && session) saveFollow(session.user.id, user.id, next).catch(() => setFollowing(!next));
   });
 
-  const [collection, setCollection] = useState<Clip[]>([]);
+  // Favorites or Liked, whichever tab is open. `list` is null when it couldn't be loaded.
+  const [collection, setCollection] = useState<{ tab: Tab; list: Clip[] | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!live || !isMe || !session || tab === "clips") return;
-    fetchCollection(session.user.id, tab === "saved" ? "saves" : "likes").then(setCollection);
-  }, [live, isMe, session, tab]);
+    let cancelled = false;
+    fetchCollection(session.user.id, tab === "saved" ? "saves" : "likes").catch(() => null)
+      .then((l) => { if (!cancelled) setCollection({ tab, list: l }); });
+    return () => { cancelled = true; };
+  }, [live, isMe, session, tab, attempt]);
+  const loaded = !live || tab === "clips" || collection?.tab === tab;
 
   // Moderators can load other people's removed clips too; those belong in Moderation, not here.
   const own = (realClips ?? clipsByCreator(user.id)).filter((c) => isMe || !c.removed);
   const sorted = [...own].sort((a, b) =>
     sort === "popular" ? b.views - a.views : sort === "oldest" ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt));
-  const list = tab === "clips" ? sorted : live ? collection : tab === "saved" ? clips.slice(0, 3) : clips.slice(2, 5);
+  const list = tab === "clips" ? sorted : live ? collection?.list ?? [] : tab === "saved" ? clips.slice(0, 3) : clips.slice(2, 5);
 
   const copyLink = async () => {
     try {
@@ -151,7 +159,9 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
         )}
       </div>
 
-      {list.length ? (
+      {!loaded ? <div className="py-14"><Loading /></div> : live && tab !== "clips" && !collection?.list ? (
+        <LoadError what={tab === "saved" ? "your favorites" : "your liked videos"} onRetry={() => { setCollection(null); setAttempt((n) => n + 1); }} />
+      ) : list.length ? (
         <div className="grid grid-cols-3 gap-0.5 pt-0.5 md:grid-cols-4 lg:grid-cols-5 lg:gap-x-3 lg:gap-y-4 lg:px-8 lg:pt-4">{list.map((c) => <ClipTile key={c.id} clip={c} badge={c.removed ? "Removed" : undefined} />)}</div>
       ) : (
         <div className="px-8 py-14 text-center">
