@@ -320,6 +320,8 @@ function CaptionBlock({ clip, following, isOwn, onFollow }: { clip: Clip; follow
         {captionParts(clip.caption).map((p, i) =>
           p.kind === "tag" ? (
             <Link key={i} href={`/tag/${p.text.slice(1).toLowerCase()}`} className="font-bold hover:underline">{p.text}</Link>
+          ) : p.kind === "mention" ? (
+            <Link key={i} href={`/u/${p.text.slice(1).toLowerCase()}`} className="font-bold hover:underline">{p.text}</Link>
           ) : (
             <span key={i}>{p.text}</span>
           )
