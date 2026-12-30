@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useAuth, type AuthView } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 import { ArrowLeftIcon, LogoMark, MailIcon, UserIcon, XIcon } from "./icons";
 
 // Log in / sign up modal. Same flow as the big short-video apps: pick a method, then a short form.
@@ -37,6 +38,7 @@ const strongEnough = (p: string) => p.length >= 8 && /[a-zA-Z]/.test(p) && /\d/.
 
 export default function AuthModal() {
   const { modal, openLogin, closeLogin } = useAuth();
+  const dialog = useDialogFocus<HTMLDivElement>(modal !== null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -153,7 +155,7 @@ export default function AuthModal() {
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center p-4">
       <button aria-label="Close" onClick={closeLogin} className="fade-in absolute inset-0 bg-black/60" />
-      <div role="dialog" aria-modal="true" aria-label={title} className="sheet-up relative flex max-h-[92dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-3xl bg-bg text-fg shadow-2xl">
+      <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="outline-none sheet-up relative flex max-h-[92dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-3xl bg-bg text-fg shadow-2xl">
         <div className="flex items-center justify-between px-4 pt-4">
           {back ? <button onClick={back} aria-label="Back" className="rounded-full p-2 hover:bg-surface"><ArrowLeftIcon width={20} height={20} /></button> : <span className="size-9" />}
           <button onClick={closeLogin} aria-label="Close" className="rounded-full bg-surface p-2 hover:bg-surface-2"><XIcon width={18} height={18} /></button>

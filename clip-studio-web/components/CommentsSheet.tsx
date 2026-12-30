@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { addComment, deleteComment, fetchCommentLikes, fetchComments, setCommentLiked } from "@/lib/data";
 import { comments as sampleComments, creatorById, type Clip, type Comment } from "@/lib/mock";
 import { compact } from "@/lib/format";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 // Comments: a bottom sheet on phones, a panel on the right on computers.
 // `live` means the clip is real (from Supabase), so comments load from and post to the database.
@@ -26,6 +27,7 @@ export default function CommentsSheet({
   const [open, setOpen] = useState<Record<string, boolean>>({}); // comments whose replies are all shown
   const [deleting, setDeleting] = useState<string | null>(null); // the comment being asked about
   const input = useRef<HTMLInputElement>(null);
+  const dialog = useDialogFocus<HTMLElement>(!!clip && !docked);
 
   // Parents key this component by clip id, so the list starts empty (spinner) for each clip.
   useEffect(() => {
@@ -207,10 +209,12 @@ export default function CommentsSheet({
     <div className="absolute inset-0 z-50 flex flex-col justify-end lg:flex-row lg:justify-end">
       <button aria-label="Close comments" onClick={onClose} className="fade-in absolute inset-0 bg-black/45 lg:bg-black/20" />
       <section
+        ref={dialog}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Comments"
-        className="sheet-up relative flex max-h-[72%] flex-col rounded-t-3xl bg-bg text-fg shadow-2xl lg:h-full lg:max-h-none lg:w-[420px] lg:rounded-none lg:border-l lg:border-line"
+        className="sheet-up relative flex max-h-[72%] outline-none flex-col rounded-t-3xl bg-bg text-fg shadow-2xl lg:h-full lg:max-h-none lg:w-[420px] lg:rounded-none lg:border-l lg:border-line"
       >
         {body}
       </section>
