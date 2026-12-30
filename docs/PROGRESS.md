@@ -2,6 +2,20 @@
 
 Decisions and next steps for Clip Studio.
 
+## Daily improvements (Dec 30, 2026)
+
+**Decisions**
+- "Use current" on the Post page gives a rough area of about 11 km. It used to publish a spot to about 100 meters.
+- Leaving the camera page discards a recording in progress.
+- Shared clip and profile links have their own title, text and picture (`generateMetadata` in their `page.tsx`).
+- Windows over the page keep keyboard focus inside with `lib/useDialogFocus.ts`. Use it for new ones too.
+- No database change was needed.
+
+**Known limits**
+- Clips already posted keep the location they were posted with.
+- A clip without a cover image has no picture in its link preview.
+- Chat apps keep a link's preview for a while, so links shared before may still look the old way.
+
 ## Daily improvements (Dec 29, 2026)
 
 **Decisions**
