@@ -85,12 +85,13 @@ function Publish() {
     setIdeas((i) => (i ? { ...i, hashtags: i.hashtags.filter((t) => t !== tag) } : i));
   };
 
+  // One decimal is an area of about 11 km. The tag is public, so it must not point at someone's home.
   const findLocation = () => {
     setLocOn(true);
     if (!navigator.geolocation) { setLocStatus("denied"); return; }
     setLocStatus("finding");
     navigator.geolocation.getCurrentPosition(
-      (p) => { setLocStatus("found"); setLocation((l) => l || `${p.coords.latitude.toFixed(3)}, ${p.coords.longitude.toFixed(3)}`); },
+      (p) => { setLocStatus("found"); setLocation((l) => l || `${p.coords.latitude.toFixed(1)}, ${p.coords.longitude.toFixed(1)}`); },
       () => setLocStatus("denied"),
       { timeout: 8000 }
     );
@@ -253,7 +254,7 @@ function Publish() {
               <div className="mt-3">
                 <input value={location} onChange={(e) => setLocation(e.target.value)} maxLength={80} placeholder="e.g. San Juan, La Union" className="input" />
                 <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted">
-                  <span>{locStatus === "finding" ? "Finding you…" : locStatus === "denied" ? "Location access is off, type a place instead." : locStatus === "found" ? "Found your location. Rename it if you like." : "Type a place or use your current location."}</span>
+                  <span>{locStatus === "finding" ? "Finding you…" : locStatus === "denied" ? "Location access is off, type a place instead." : locStatus === "found" ? "This is only your rough area. Type its name if you like." : "Type a place or use your current location."}</span>
                   <button onClick={findLocation} className="font-semibold text-coral-ink">Use current</button>
                 </div>
               </div>
