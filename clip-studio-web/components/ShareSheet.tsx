@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import Sheet from "./Sheet";
-import { CheckIcon, FlagIcon, ShareIcon } from "./icons";
+import { CheckIcon, FlagIcon, ShareIcon, TrashIcon } from "./icons";
 import type { Clip } from "@/lib/mock";
 import { fileSampleReport, type Reason } from "@/lib/moderation";
 import { useAuth } from "@/lib/auth";
-import { recordShare, reportClip } from "@/lib/data";
+import { deleteClip, recordShare, reportClip } from "@/lib/data";
 import { hasSupabase } from "@/lib/supabase";
 
 const REASONS = [
@@ -20,9 +20,10 @@ const REASONS = [
   { id: "other", label: "Something else" },
 ];
 
-// Share options plus "Report", which walks through choosing a reason.
-export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClose: () => void }) {
-  const [step, setStep] = useState<"share" | "report" | "done">("share");
+// Share options plus "Report", which walks through choosing a reason. On your own clip it's "Delete".
+export default function ShareSheet({ clip, onClose, onDeleted }: { clip: Clip | null; onClose: () => void; onDeleted?: (clipId: string) => void }) {
+  const [step, setStep] = useState<"share" | "report" | "done" | "delete">("share");
+  const [deleting, setDeleting] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [copied, setCopied] = useState(false);
@@ -34,7 +35,8 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
 
   if (!clip) return null;
   const url = typeof window !== "undefined" ? `${window.location.origin}/clip/${clip.id}` : `/clip/${clip.id}`;
-  const close = () => { setStep("share"); setReason(null); setDetails(""); setCopied(false); onClose(); };
+  const own = real && !!uid && clip.creatorId === uid;
+  const close = () => { setStep("share"); setError(""); setReason(null); setDetails(""); setCopied(false); onClose(); };
 
   const copy = async () => {
     try {
@@ -54,8 +56,16 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
     }
   };
 
+  const remove = async () => {
+    if (!uid) return;
+    setDeleting(true); setError("");
+    try { await deleteClip(clip.id, uid); close(); onDeleted?.(clip.id); }
+    catch (e) { setError(e instanceof Error ? e.message : "Couldn't delete the clip. Try again."); }
+    finally { setDeleting(false); }
+  };
+
   return (
-    <Sheet open onClose={close} title={step === "share" ? "Share to" : step === "report" ? "Report clip" : "Thanks for letting us know"} height="80%">
+    <Sheet open onClose={close} title={step === "share" ? "Share to" : step === "delete" ? "Delete this clip?" : step === "report" ? "Report clip" : "Thanks for letting us know"} height="80%">
       {step === "share" && (
         <div className="px-5 pb-[max(env(safe-area-inset-bottom),20px)]">
           <div className="grid grid-cols-4 gap-3">
@@ -64,12 +74,21 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
             <ShareTile label="Messenger" onClick={nativeShare} color="bg-[#0a7cff]"><span className="text-lg">💬</span></ShareTile>
             <ShareTile label="Facebook" onClick={nativeShare} color="bg-[#1877f2]"><span className="text-lg font-bold">f</span></ShareTile>
           </div>
-          <button
-            onClick={() => setStep("report")}
-            className="mt-6 flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left text-sm font-medium"
-          >
-            <FlagIcon width={18} height={18} className="text-coral-ink" /> Report this clip
-          </button>
+          {!own ? (
+            <button
+              onClick={() => setStep("report")}
+              className="mt-6 flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left text-sm font-medium"
+            >
+              <FlagIcon width={18} height={18} className="text-coral-ink" /> Report this clip
+            </button>
+          ) : !clip.removed && ( // a removed clip stays, with its reports and appeal, for the moderators
+            <button
+              onClick={() => setStep("delete")}
+              className="mt-6 flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left text-sm font-medium"
+            >
+              <TrashIcon width={18} height={18} className="text-coral-ink" /> Delete this clip
+            </button>
+          )}
         </div>
       )}
 
@@ -107,6 +126,15 @@ export default function ShareSheet({ clip, onClose }: { clip: Clip | null; onClo
           >
             Submit report
           </button>
+          {error && <p role="alert" className="mt-2 text-sm text-coral-ink">{error}</p>}
+        </div>
+      )}
+
+      {step === "delete" && (
+        <div className="px-5 pb-[max(env(safe-area-inset-bottom),20px)]">
+          <p className="text-sm text-muted">The video, its likes, comments and views are deleted for good. This can&apos;t be undone.</p>
+          <button onClick={remove} disabled={deleting} className="mt-4 h-11 w-full rounded-full bg-coral-fill text-sm font-semibold text-white hover:bg-coral-fill-hover disabled:opacity-40">{deleting ? "Deleting…" : "Delete clip"}</button>
+          <button onClick={() => { setStep("share"); setError(""); }} disabled={deleting} className="mt-2 h-11 w-full rounded-full bg-surface text-sm font-semibold">Keep it</button>
           {error && <p role="alert" className="mt-2 text-sm text-coral-ink">{error}</p>}
         </div>
       )}

@@ -2,11 +2,13 @@
 
 import { useEffect, type ReactNode } from "react";
 import { XIcon } from "./icons";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 
 // Bottom sheet that slides up over the current screen (comments, share, report...).
 export default function Sheet({
   open, onClose, title, children, height = "70%",
 }: { open: boolean; onClose: () => void; title: string; children: ReactNode; height?: string }) {
+  const dialog = useDialogFocus<HTMLDivElement>(open);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -19,10 +21,12 @@ export default function Sheet({
     <div className="absolute inset-0 z-50 flex flex-col justify-end">
       <button aria-label="Close" onClick={onClose} className="fade-in absolute inset-0 bg-black/45" />
       <div
+        ref={dialog}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="sheet-up relative flex flex-col rounded-t-3xl bg-bg text-fg shadow-2xl"
+        className="sheet-up relative flex flex-col outline-none rounded-t-3xl bg-bg text-fg shadow-2xl"
         style={{ maxHeight: height }}
       >
         <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-light-gray/60" />

@@ -68,6 +68,7 @@ export const TargetIcon = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r
 export const PanelIcon = (p: P) => (<svg {...base(p)}><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg>);
 export const CaptionsIcon = (p: P) => (<svg {...base(p)}><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10 10.5a2 2 0 1 0 0 3M16 10.5a2 2 0 1 0 0 3" /></svg>);
 export const FullscreenIcon = (p: P) => (<svg {...base(p)}><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" /></svg>);
+export const TrashIcon = (p: P) => (<svg {...base(p)}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>);
 export const PinIcon = (p: P) => (<svg {...base(p)}><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8" /></svg>);
 export const LinkIcon = (p: P) => (<svg {...base(p)}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>);
 export const RepostIcon = (p: P) => (<svg {...base(p)}><path d="M4 9V7a2 2 0 0 1 2-2h12l-3-3M20 15v2a2 2 0 0 1-2 2H6l3 3" /></svg>);

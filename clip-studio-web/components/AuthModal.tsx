@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useAuth, type AuthView } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 import { ArrowLeftIcon, LogoMark, MailIcon, UserIcon, XIcon } from "./icons";
 
 // Log in / sign up modal. Same flow as the big short-video apps: pick a method, then a short form.
@@ -32,8 +33,12 @@ function MethodButton({ icon, children, onClick }: { icon: ReactNode; children: 
 
 const field = "h-12 w-full rounded-xl border border-line bg-surface px-4 text-[15px] outline-none transition placeholder:text-muted focus:border-coral";
 
+const PASSWORD_RULE = "Use 8+ characters with letters and numbers.";
+const strongEnough = (p: string) => p.length >= 8 && /[a-zA-Z]/.test(p) && /\d/.test(p);
+
 export default function AuthModal() {
   const { modal, openLogin, closeLogin } = useAuth();
+  const dialog = useDialogFocus<HTMLDivElement>(modal !== null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -70,6 +75,14 @@ export default function AuthModal() {
     setBusy(true); setError("");
     try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); } finally { setBusy(false); }
   };
+
+  const saveNewPassword = (e: FormEvent) => { e.preventDefault(); run(async () => {
+    if (!strongEnough(password)) throw new Error(PASSWORD_RULE);
+    const { error } = await supabase!.auth.updateUser({ password });
+    if (error) throw new Error(error.message);
+    setPassword("");
+    setNotice("Your new password is saved, and you're logged in.");
+  }); };
 
   const google = () => run(async () => {
     const { error } = await supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
@@ -115,7 +128,7 @@ export default function AuthModal() {
   const nextEmail = (e: FormEvent) => {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter a valid email address.");
-    if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) return setError("Use 8+ characters with letters and numbers.");
+    if (!strongEnough(password)) return setError(PASSWORD_RULE);
     setError("");
     if (!username) setUsername(email.split("@")[0].toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24));
     setStep(2);
@@ -135,13 +148,14 @@ export default function AuthModal() {
   }); };
 
   const isSignup = modal === "signup";
-  const title = isSignup ? "Sign up for Clip Studio" : modal === "methods" ? "Log in to Clip Studio" : modal === "link" ? "Log in with a link" : "Log in";
-  const back = modal !== "methods" && !(isSignup && step === 0) ? () => (isSignup ? setStep((s) => s - 1) : go("methods")) : null;
+  const isReset = modal === "newPassword";
+  const title = isSignup ? "Sign up for Clip Studio" : modal === "methods" ? "Log in to Clip Studio" : modal === "link" ? "Log in with a link" : isReset ? "Choose a new password" : "Log in";
+  const back = modal !== "methods" && !isReset && !(isSignup && step === 0) ? () => (isSignup ? setStep((s) => s - 1) : go("methods")) : null;
 
   return (
     <div className="fixed inset-0 z-[100] grid place-items-center p-4">
       <button aria-label="Close" onClick={closeLogin} className="fade-in absolute inset-0 bg-black/60" />
-      <div role="dialog" aria-modal="true" aria-label={title} className="sheet-up relative flex max-h-[92dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-3xl bg-bg text-fg shadow-2xl">
+      <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="outline-none sheet-up relative flex max-h-[92dvh] w-full max-w-[460px] flex-col overflow-hidden rounded-3xl bg-bg text-fg shadow-2xl">
         <div className="flex items-center justify-between px-4 pt-4">
           {back ? <button onClick={back} aria-label="Back" className="rounded-full p-2 hover:bg-surface"><ArrowLeftIcon width={20} height={20} /></button> : <span className="size-9" />}
           <button onClick={closeLogin} aria-label="Close" className="rounded-full bg-surface p-2 hover:bg-surface-2"><XIcon width={18} height={18} /></button>
@@ -183,6 +197,17 @@ export default function AuthModal() {
                   <p className="text-sm text-muted">We&apos;ll email you a one-time link. No password needed, and new accounts are created automatically.</p>
                   <input className={field} type="email" autoComplete="email" placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} required />
                   <button disabled={busy || !email} className="coral-gradient h-12 w-full rounded-xl text-[15px] font-bold text-white disabled:opacity-40">{busy ? "Sending…" : "Send login link"}</button>
+                </form>
+              )}
+
+              {isReset && (
+                <form onSubmit={saveNewPassword} className="space-y-3">
+                  <div className="relative">
+                    <input className={`${field} pr-16`} type={showPw ? "text" : "password"} autoComplete="new-password" placeholder="New password" aria-label="New password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                    <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">{showPw ? "Hide" : "Show"}</button>
+                  </div>
+                  <p className="text-xs text-muted">{PASSWORD_RULE}</p>
+                  <button disabled={busy || !password} className="coral-gradient h-12 w-full rounded-xl text-[15px] font-bold text-white disabled:opacity-40">{busy ? "Saving…" : "Save password"}</button>
                 </form>
               )}
 
@@ -246,7 +271,9 @@ export default function AuthModal() {
         </div>
 
         <div className="border-t border-line py-4 text-center text-sm">
-          {isSignup ? (
+          {isReset ? (
+            <button onClick={closeLogin} className="font-semibold text-coral-ink">{notice ? "Done" : "Not now"}</button>
+          ) : isSignup ? (
             <>Already have an account? <button onClick={() => go("methods")} className="font-semibold text-coral-ink">Log in</button></>
           ) : (
             <>Don&apos;t have an account? <button onClick={() => go("signup")} className="font-semibold text-coral-ink">Sign up</button></>

@@ -54,7 +54,8 @@ function Editor() {
   const [textColor, setTextColor] = useState(TEXT_COLORS[0]);
   const [musicOpen, setMusicOpen] = useState(false);
   const [big, setBig] = useState(false);
-  const dragging = useRef<{ id: string; kind: "text" | "sticker" } | null>(null);
+  // What is being dragged, where the pointer started, and the layers to go back to on Undo.
+  const dragging = useRef<{ id: string; kind: "text" | "sticker"; x: number; y: number; before: Layers; moved: boolean } | null>(null);
 
   const music = useRef<MusicPreview | null>(null);
   useEffect(() => () => { music.current?.close(); music.current = null; }, []);
@@ -121,11 +122,28 @@ function Editor() {
     const d = dragging.current;
     const r = stage.current?.getBoundingClientRect();
     if (!d || !r) return;
+    // A tap that wobbles a little only selects.
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return;
+    d.moved = true;
     const x = Math.min(Math.max((e.clientX - r.left) / r.width, 0.05), 0.95);
     const y = Math.min(Math.max((e.clientY - r.top) / r.height, 0.05), 0.95);
     setLayers((l) => d.kind === "text"
       ? { ...l, texts: l.texts.map((t) => (t.id === d.id ? { ...t, x, y } : t)) }
       : { ...l, stickers: l.stickers.map((s) => (s.id === d.id ? { ...s, x, y } : s)) });
+  };
+
+  const startDrag = (e: React.PointerEvent, id: string, kind: "text" | "sticker") => {
+    e.stopPropagation();
+    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    dragging.current = { id, kind, x: e.clientX, y: e.clientY, before: layers, moved: false };
+    setSelected(id);
+  };
+  const endDrag = () => {
+    const d = dragging.current;
+    dragging.current = null;
+    if (!d?.moved) return;
+    setPast((p) => [...p.slice(-30), d.before]);
+    setFuture([]);
   };
 
   const exportClip = () => {
@@ -182,7 +200,8 @@ function Editor() {
           ref={stage}
           className="absolute inset-y-0 left-1/2 aspect-[9/16] h-full -translate-x-1/2 overflow-hidden [container-type:size]"
           onPointerMove={onStageMove}
-          onPointerUp={() => { if (dragging.current) { commit(layers); dragging.current = null; } }}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
           onClick={(e) => { if (e.target === e.currentTarget) { setSelected(null); togglePlay(); } }}
         >
           <video
@@ -203,7 +222,7 @@ function Editor() {
           {layers.texts.map((t) => (
             <span
               key={t.id}
-              onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); dragging.current = { id: t.id, kind: "text" }; setSelected(t.id); }}
+              onPointerDown={(e) => startDrag(e, t.id, "text")}
               className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-move touch-none select-none whitespace-pre rounded-md text-center font-bold ${selected === t.id ? "outline outline-2 outline-dashed outline-white" : ""}`}
               style={{ left: `${t.x * 100}%`, top: `${t.y * 100}%`, color: t.color, fontSize: stageSize(t.size), lineHeight: TEXT_LINE_HEIGHT, textShadow: "0 0.55cqw 2.2cqw rgba(0,0,0,0.45)" }}
             >
@@ -213,7 +232,7 @@ function Editor() {
           {layers.stickers.map((s) => (
             <span
               key={s.id}
-              onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); dragging.current = { id: s.id, kind: "sticker" }; setSelected(s.id); }}
+              onPointerDown={(e) => startDrag(e, s.id, "sticker")}
               className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-move touch-none select-none ${selected === s.id ? "rounded-lg outline outline-2 outline-dashed outline-white" : ""}`}
               style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%`, fontSize: stageSize(s.size), lineHeight: TEXT_LINE_HEIGHT }}
             >

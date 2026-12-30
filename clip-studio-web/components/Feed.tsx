@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import BottomNav from "./BottomNav";
 import ClipCard from "./ClipCard";
 import CommentsSheet from "./CommentsSheet";
+import LoadError from "./LoadError";
 import ShareSheet from "./ShareSheet";
 import { ChevronRightIcon, SearchIcon, UsersIcon } from "./icons";
 import { useAuth } from "@/lib/auth";
@@ -38,7 +39,8 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
   const [speed, setSpeed] = useState(1);
   const [commentsFor, setCommentsFor] = useState<Clip | null>(null);
   const [shareFor, setShareFor] = useState<Clip | null>(null);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
   const viewed = useRef(new Set<string>());
   const uid = session?.user.id ?? null;
@@ -58,17 +60,18 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
         } else {
           setUsingSamples(false);
           setList(real);
+          setFailed(false);
           if (uid) {
             const e = await fetchEngagement(uid, real.map((c) => c.id));
             if (!cancelled) { setLikedSet(e.liked); setSavedSet(e.saved); setFollowingSet(e.following); }
           }
         }
       } catch {
-        if (!cancelled) { setError("Couldn't load clips. Check your connection and try again."); setList([]); }
+        if (!cancelled) setFailed(true);
       }
     })();
     return () => { cancelled = true; };
-  }, [kind, uid, ready]);
+  }, [kind, uid, ready, attempt]);
 
   // Which clip is on screen.
   useEffect(() => {
@@ -171,7 +174,9 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
         <Link href="/discover" aria-label="Search"><SearchIcon width={22} height={22} /></Link>
       </header>
 
-      {list === null ? (
+      {failed && !list ? (
+        <LoadError what="clips" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />
+      ) : list === null ? (
         <div className="grid flex-1 place-items-center"><span className="size-8 animate-spin rounded-full border-2 border-coral border-t-transparent" /></div>
       ) : empty ? (
         <div className="grid flex-1 place-items-center bg-bg px-8 text-center text-fg">
@@ -238,7 +243,6 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
           Demo mode: sample clips
         </p>
       )}
-      {error && <p className="absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full bg-coral-fill px-3 py-1 text-xs text-white">{error}</p>}
 
       <div className="absolute inset-x-0 bottom-0 z-30">
         <BottomNav overlay />
@@ -251,9 +255,9 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
         docked={desktop}
         live={!usingSamples}
         onClose={() => setCommentsFor(null)}
-        onPosted={(id) => bump(id, "comments", 1)}
+        onCount={(id, change) => bump(id, "comments", change)}
       />
-      <ShareSheet clip={shareFor} onClose={() => setShareFor(null)} />
+      <ShareSheet clip={shareFor} onClose={() => setShareFor(null)} onDeleted={(id) => setList((l) => l?.filter((c) => c.id !== id) ?? l)} />
     </div>
   );
 }

@@ -2,6 +2,32 @@
 
 Decisions and next steps for Clip Studio.
 
+## Daily improvements (Dec 30, 2026)
+
+**Decisions**
+- "Use current" on the Post page gives a rough area of about 11 km. It used to publish a spot to about 100 meters.
+- Leaving the camera page discards a recording in progress.
+- Shared clip and profile links have their own title, text and picture (`generateMetadata` in their `page.tsx`).
+- Windows over the page keep keyboard focus inside with `lib/useDialogFocus.ts`. Use it for new ones too.
+- No database change was needed.
+
+**Known limits**
+- Clips already posted keep the location they were posted with.
+- A clip without a cover image has no picture in its link preview.
+- Chat apps keep a link's preview for a while, so links shared before may still look the old way.
+
+## Daily improvements (Dec 29, 2026)
+
+**Decisions**
+- The password reset email opens a "Choose a new password" window. Before, it only logged people in.
+- You can delete your own clips from Share. A clip removed by moderators can't be deleted, so its reports and appeal stay.
+- Comments can be deleted by their author, the clip's creator and moderators. Replies go with the comment.
+- When clips or profiles can't load, the page says so and offers Try again instead of looking empty.
+- No database change was needed. `checks/deletes.sql` tests who can delete.
+
+**Known limits**
+- Supabase retries a failed request by itself first, so Try again can take several seconds to appear.
+
 ## Direct messages (Dec 27, 2026)
 
 "Message" on profiles did nothing. It now opens a conversation. Inbox has a Messages row with the unread count.

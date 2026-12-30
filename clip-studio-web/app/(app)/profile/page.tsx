@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import LoadError from "@/components/LoadError";
 import PageHeader from "@/components/PageHeader";
 import ProfileView from "@/components/ProfileView";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -16,12 +17,15 @@ export default function MyProfilePage() {
   const { ready, session, openLogin } = useAuth();
   const [profile, setProfile] = useState<Creator | null>(null);
   const [clips, setClips] = useState<Clip[] | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!session) return;
-    fetchProfile({ id: session.user.id }).then(setProfile);
-    fetchClipsByCreator(session.user.id).then(setClips);
-  }, [session]);
+    Promise.all([fetchProfile({ id: session.user.id }), fetchClipsByCreator(session.user.id)])
+      .then(([p, c]) => { setProfile(p); setClips(c); setFailed(false); })
+      .catch(() => setFailed(true));
+  }, [session, attempt]);
 
   if (!hasSupabase) {
     return (
@@ -53,7 +57,9 @@ export default function MyProfilePage() {
   return (
     <>
       <PageHeader title={profile?.displayName ?? "Profile"} right={<ThemeToggle />} />
-      {profile && clips ? <ProfileView user={profile} isMe realClips={clips} /> : (
+      {profile && clips ? <ProfileView user={profile} isMe realClips={clips} /> : failed ? (
+        <LoadError what="your profile" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />
+      ) : (
         <div className="grid flex-1 place-items-center"><span className="size-8 animate-spin rounded-full border-2 border-coral border-t-transparent" /></div>
       )}
       <BottomNav />

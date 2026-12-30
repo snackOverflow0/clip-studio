@@ -130,7 +130,8 @@ export async function fetchFeed(kind: "foryou" | "following", userId?: string | 
   let q = supabase.from("clips").select(CLIP_SELECT).eq("status", "published").order("created_at", { ascending: false }).limit(30);
   if (kind === "following") {
     if (!userId) return [];
-    const { data: f } = await supabase.from("follows").select("following_id").eq("follower_id", userId);
+    const { data: f, error: failed } = await supabase.from("follows").select("following_id").eq("follower_id", userId);
+    if (failed) throw new Error(failed.message);
     const ids = (f ?? []).map((x) => x.following_id as string);
     if (ids.length === 0) return [];
     q = q.in("creator_id", ids);
@@ -142,7 +143,8 @@ export async function fetchFeed(kind: "foryou" | "following", userId?: string | 
 
 export async function fetchClip(id: string): Promise<Clip | null> {
   if (!supabase) return null;
-  const { data } = await supabase.from("clips").select(CLIP_SELECT).eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("clips").select(CLIP_SELECT).eq("id", id).maybeSingle();
+  if (error && error.code !== "22P02") throw new Error(error.message); // 22P02: a mistyped address, so no such clip
   return data ? clipFromRow(data as unknown as ClipRow) : null;
 }
 
@@ -160,17 +162,20 @@ export async function fetchClipsById(ids: string[]): Promise<Map<string, Clip>> 
 
 export async function fetchClipsByCreator(creatorId: string): Promise<Clip[]> {
   if (!supabase) return [];
-  const { data } = await supabase.from("clips").select(CLIP_SELECT).eq("creator_id", creatorId).order("created_at", { ascending: false });
+  const { data, error } = await supabase.from("clips").select(CLIP_SELECT).eq("creator_id", creatorId).order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as ClipRow[]).map(clipFromRow);
 }
 
 /** Clips the user saved or liked, newest first. */
 export async function fetchCollection(userId: string, table: "saves" | "likes"): Promise<Clip[]> {
   if (!supabase) return [];
-  const { data: rows } = await supabase.from(table).select("clip_id, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(60);
+  const { data: rows, error: failed } = await supabase.from(table).select("clip_id, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(60);
+  if (failed) throw new Error(failed.message);
   const ids = (rows ?? []).map((r) => r.clip_id as string);
   if (ids.length === 0) return [];
-  const { data } = await supabase.from("clips").select(CLIP_SELECT).in("id", ids).eq("status", "published");
+  const { data, error } = await supabase.from("clips").select(CLIP_SELECT).in("id", ids).eq("status", "published");
+  if (error) throw new Error(error.message);
   const byId = new Map(((data ?? []) as unknown as ClipRow[]).map((r) => [r.id, clipFromRow(r)]));
   return ids.map((id) => byId.get(id)).filter((c): c is Clip => !!c);
 }
@@ -181,7 +186,8 @@ export async function fetchProfile(by: { username?: string; id?: string }): Prom
   if (!supabase) return null;
   let q = supabase.from("profiles").select("id, username, display_name, bio, avatar_url");
   q = by.id ? q.eq("id", by.id) : q.eq("username", (by.username ?? "").toLowerCase());
-  const { data } = await q.maybeSingle();
+  const { data, error } = await q.maybeSingle();
+  if (error) throw new Error(error.message);
   if (!data) return null;
   const p = data as ProfileRow;
   const { data: s } = await supabase.from("profile_stats").select("followers, following, likes").eq("id", p.id).maybeSingle();
@@ -327,6 +333,13 @@ export async function addComment(clipId: string, userId: string, body: string, p
   return id;
 }
 
+/** Deletes a comment and its replies. The database allows its author, the clip's creator and moderators. */
+export async function deleteComment(commentId: string) {
+  if (!supabase) return;
+  const { data, error } = await supabase.from("comments").delete().eq("id", commentId).select("id");
+  if (error || data.length === 0) throw new Error("Couldn't delete the comment. Try again.");
+}
+
 // ------------------------------------------------------------------ uploads
 
 /** Uploads the video (and cover image) to Storage, then creates the clip row. Returns the clip id. */
@@ -377,6 +390,21 @@ export async function publishClip(input: {
   return id;
 }
 
+/** Deletes the user's own clip with its likes, comments and views, then its video and cover files. */
+export async function deleteClip(clipId: string, userId: string) {
+  if (!supabase) return;
+  const { data, error } = await supabase.from("clips").delete().eq("id", clipId).eq("creator_id", userId).select("video_path, thumbnail_path");
+  if (error) throw new Error("Couldn't delete the clip. Try again.");
+  if (data.length === 0) throw new Error("This clip was already deleted.");
+  // The clip is gone from the app at this point, so a file that stays behind isn't an error.
+  const { video_path, thumbnail_path } = data[0] as { video_path: string; thumbnail_path: string | null };
+  const mine = (p: string | null): p is string => !!p && p.startsWith(`${userId}/`);
+  await Promise.allSettled([
+    mine(video_path) && supabase.storage.from("clips").remove([video_path]),
+    mine(thumbnail_path) && supabase.storage.from("thumbnails").remove([thumbnail_path]),
+  ]);
+}
+
 // ------------------------------------------------------------------ explore and search
 
 const PROFILE_COLS = "id, username, display_name, bio, avatar_url";
@@ -386,7 +414,8 @@ const like = (q: string) => `%${q.replace(/[,()]/g, " ").replace(/[\\%_]/g, (c) 
 
 export async function fetchExplore(limit = 60): Promise<Clip[]> {
   if (!supabase) return [];
-  const { data } = await supabase.from("clips").select(CLIP_SELECT).eq("status", "published").order("created_at", { ascending: false }).limit(limit);
+  const { data, error } = await supabase.from("clips").select(CLIP_SELECT).eq("status", "published").order("created_at", { ascending: false }).limit(limit);
+  if (error) throw new Error(error.message);
   return ((data ?? []) as unknown as ClipRow[]).map(clipFromRow);
 }
 
@@ -437,6 +466,8 @@ export interface Activity {
   unread: boolean;
   actor?: Creator;
   clip?: Clip;
+  /** For new followers: you already follow them back. */
+  followed?: boolean;
 }
 
 export async function fetchNotifications(userId: string): Promise<Activity[]> {
@@ -446,11 +477,17 @@ export async function fetchNotifications(userId: string): Promise<Activity[]> {
     .eq("user_id", userId).order("created_at", { ascending: false }).limit(100);
   const rows = (data ?? []) as unknown as { id: string; type: string; body: string; read_at: string | null; created_at: string; clip_id: string | null; actor: ProfileRow | null }[];
   const clipIds = [...new Set(rows.map((r) => r.clip_id).filter((x): x is string => !!x))];
-  const clips = await fetchClipsById(clipIds).catch(() => new Map<string, Clip>());
+  const followers = [...new Set(rows.flatMap((r) => (r.type === "follow" && r.actor ? [r.actor.id] : [])))];
+  const [clips, follows] = await Promise.all([
+    fetchClipsById(clipIds).catch(() => new Map<string, Clip>()),
+    followers.length ? supabase.from("follows").select("following_id").eq("follower_id", userId).in("following_id", followers) : { data: [] },
+  ]);
+  const followed = new Set((follows.data ?? []).map((f) => f.following_id as string));
   return rows.map((r) => ({
     id: r.id, type: r.type, body: r.body, ago: ago(r.created_at), unread: !r.read_at,
     actor: r.actor ? creatorFromProfile(r.actor) : undefined,
     clip: r.clip_id ? clips.get(r.clip_id) : undefined,
+    followed: !!r.actor && followed.has(r.actor.id),
   }));
 }
 

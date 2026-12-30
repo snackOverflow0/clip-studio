@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import ClipCard from "@/components/ClipCard";
 import CommentsSheet from "@/components/CommentsSheet";
+import LoadError from "@/components/LoadError";
 import ShareSheet from "@/components/ShareSheet";
 import { ArrowLeftIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
@@ -22,6 +23,8 @@ export default function ClipView() {
   const uid = session?.user.id ?? null;
   const [clip, setClip] = useState<Clip | null | undefined>(undefined);
   const [live, setLive] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const desktop = useMediaQuery(DESKTOP);
   const [muted, setMuted] = useState(true);
   const [volume, setVolume] = useState(1);
@@ -29,7 +32,7 @@ export default function ClipView() {
   const [liked, setL] = useState(false);
   const [saved, setS] = useState(false);
   const [following, setF] = useState(false);
-  const [comments, setComments] = useState(false);
+  const [comments, setComments] = useState<boolean | null>(null); // null until opened or closed by hand
   const [share, setShare] = useState(false);
   const viewed = useRef<string | null>(null); // one view each time the page is opened
 
@@ -37,15 +40,19 @@ export default function ClipView() {
     const sample = clipById(id ?? "");
     let cancelled = false;
     const load = !hasSupabase ? Promise.resolve({ c: sample ?? null, real: false }) : fetchClip(id ?? "").then((c) => ({ c, real: !!c }));
-    load.then(({ c, real }) => { if (!cancelled) { setClip(c); setLive(real); } });
+    load.then(({ c, real }) => { if (!cancelled) { setClip(c); setLive(real); setFailed(false); } })
+      .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, attempt]);
 
   useEffect(() => {
     if (!live || !clip || !uid) return;
     fetchEngagement(uid, [clip.id]).then((e) => { setL(e.liked.has(clip.id)); setS(e.saved.has(clip.id)); setF(e.following.has(clip.creatorId)); });
   }, [live, clip, uid]);
 
+  const showComments = comments ?? desktop; // computers start with the comments open
+
+  if (failed && !clip) return <LoadError what="this clip" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />;
   if (clip === undefined) return <div className="grid flex-1 place-items-center"><span className="size-8 animate-spin rounded-full border-2 border-coral border-t-transparent" /></div>;
   if (!clip) {
     return (
@@ -106,7 +113,7 @@ export default function ClipView() {
           setF(next);
           if (live && uid) setFollowing(uid, clip.creatorId, next).catch(() => setF(!next));
         })}
-        onOpenComments={() => setComments((c) => !c)}
+        onOpenComments={() => setComments(!showComments)}
         onOpenShare={() => setShare(true)}
         onWatched={(w) => {
           if (!live || viewed.current === clip.id) return;
@@ -117,13 +124,13 @@ export default function ClipView() {
       </div>
       <CommentsSheet
         key={clip.id}
-        clip={comments || desktop ? clip : null}
+        clip={showComments ? clip : null}
         docked={desktop}
         live={live}
         onClose={() => setComments(false)}
-        onPosted={() => setClip((c) => (c ? { ...c, comments: c.comments + 1 } : c))}
+        onCount={(_, change) => setClip((c) => (c ? { ...c, comments: Math.max(0, c.comments + change) } : c))}
       />
-      <ShareSheet clip={share ? clip : null} onClose={() => setShare(false)} />
+      <ShareSheet clip={share ? clip : null} onClose={() => setShare(false)} onDeleted={() => router.replace("/profile")} />
     </div>
   );
 }

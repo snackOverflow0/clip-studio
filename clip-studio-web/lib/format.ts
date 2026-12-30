@@ -18,10 +18,14 @@ export function clock(seconds: number): string {
 }
 
 /** Splits a caption into plain text and #hashtags / @mentions so they can be styled and linked.
- *  Hashtags stop where the database stops them (sync_clip_hashtags), so "#sunset." links to /tag/sunset. */
+ *  Hashtags stop where the database stops them (sync_clip_hashtags), so "#sunset." links to /tag/sunset.
+ *  Mentions also leave out a full stop at the end, and the @ in an email address isn't one. */
 export function captionParts(caption: string): { text: string; kind: "text" | "tag" | "mention" }[] {
   return caption
-    .split(/(#[A-Za-z0-9_]{1,50}|@[A-Za-z0-9_.]+)/g)
+    .split(/(#[A-Za-z0-9_]{1,50}|@[A-Za-z0-9_.]{2,23}[A-Za-z0-9_])/g)
     .filter(Boolean)
-    .map((text) => ({ text, kind: text.startsWith("#") ? "tag" : text.startsWith("@") ? "mention" : "text" }));
+    .map((text, i, all) => ({
+      text,
+      kind: text.startsWith("#") ? "tag" : /^@./.test(text) && !/[A-Za-z0-9_.]$/.test(all[i - 1] ?? "") ? "mention" : "text",
+    }));
 }

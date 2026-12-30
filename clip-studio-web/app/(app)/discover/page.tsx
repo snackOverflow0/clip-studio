@@ -13,6 +13,7 @@ import { fetchExplore, fetchTrendingTags, searchClips, searchProfiles } from "@/
 import { hasSupabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import Loading from "@/components/Loading";
+import LoadError from "@/components/LoadError";
 import { compact } from "@/lib/format";
 
 type Scope = "top" | "clips" | "people" | "tags";
@@ -61,7 +62,9 @@ function Explore({ initial }: { initial: string }) {
   const query = q.trim().toLowerCase().replace(/^#/, "");
 
   // Real clips, people and hashtags from the database (samples only when there is none).
-  const all = useLoad("explore", () => (hasSupabase ? fetchExplore() : Promise.resolve(sampleClips)));
+  // `all` is null when the clips couldn't be loaded.
+  const [attempt, setAttempt] = useState(0);
+  const all = useLoad(`explore:${attempt}`, () => (hasSupabase ? fetchExplore().catch(() => null) : Promise.resolve(sampleClips)));
   const tags = useLoad("tags", () => (hasSupabase ? fetchTrendingTags(20) : Promise.resolve(sampleTags)));
 
   // Search as you type, a moment after the typing stops.
@@ -82,6 +85,11 @@ function Explore({ initial }: { initial: string }) {
     return { clips: c, people: p };
   });
   const results = query ? (found && debounced === query ? { ...found, tags: (tags ?? []).filter((t) => t.tag.toLowerCase().includes(query)) } : undefined) : null;
+
+  // How many results each tab has, so an empty tab can say so and point to the others.
+  const counts = results && { clips: results.clips.length, people: results.people.length, tags: results.tags.length };
+  const total = counts ? counts.clips + counts.people + counts.tags : 0;
+  const shown = !counts || scope === "top" ? total : counts[scope];
 
   const grid = useMemo(() => {
     const list = (all ?? []).filter((c) => inCategory(c, cat));
@@ -139,7 +147,7 @@ function Explore({ initial }: { initial: string }) {
                 </button>
               ))}
             </div>
-            {all === undefined ? <Loading /> : grid.length ? (
+            {all === undefined ? <Loading /> : all === null ? <LoadError what="clips" onRetry={() => setAttempt((n) => n + 1)} /> : grid.length ? (
               <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {grid.map((c, i) => <ClipTile key={c.id} clip={c} details badge={cat === "trending" && i < 3 ? `#${i + 1}` : undefined} />)}
               </div>
@@ -200,8 +208,13 @@ function Explore({ initial }: { initial: string }) {
                 <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">{results.clips.map((c) => <ClipTile key={c.id} clip={c} details />)}</div>
               </section>
             )}
-            {results.people.length + results.tags.length + results.clips.length === 0 && (
+            {total === 0 ? (
               <p className="py-16 text-center text-sm text-muted">No results for &ldquo;{q}&rdquo;. Try another word or hashtag.</p>
+            ) : shown === 0 && (
+              <div className="py-16 text-center text-sm text-muted">
+                <p>No {scope === "tags" ? "hashtags" : scope} match &ldquo;{q}&rdquo;.</p>
+                <button onClick={() => setScope("top")} className="mt-3 rounded-lg bg-surface px-5 py-2.5 font-semibold text-fg hover:bg-surface-2">See all results</button>
+              </div>
             )}
           </div>
         )}

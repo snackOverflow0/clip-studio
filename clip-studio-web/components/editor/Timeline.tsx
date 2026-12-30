@@ -58,16 +58,29 @@ export default function Timeline({ url, duration, start, end, current, onChange,
     return Math.min(Math.max((clientX - r.left) / r.width, 0), 1) * duration;
   };
 
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!drag.current || !duration) return;
-    const t = toTime(e.clientX);
-    if (drag.current === "start") {
+  // Moves one end of the selection to a time, keeping it between 1 second and the longest clip.
+  const trimTo = (handle: "start" | "end", t: number) => {
+    if (handle === "start") {
       const s = Math.min(t, end - 1);
       onChange(Math.max(s, end - MAX_SECONDS, 0), end);
     } else {
       const en = Math.max(t, start + 1);
       onChange(start, Math.min(en, start + MAX_SECONDS, duration));
     }
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (drag.current && duration) trimTo(drag.current, toTime(e.clientX));
+  };
+
+  // Arrow keys move a handle by 0.1 s, or 1 s with Shift. Home and End go as far as they can.
+  const onHandleKey = (e: React.KeyboardEvent, handle: "start" | "end") => {
+    const step = e.shiftKey ? 1 : 0.1;
+    const now = handle === "start" ? start : end;
+    const to = { ArrowLeft: now - step, ArrowDown: now - step, ArrowRight: now + step, ArrowUp: now + step, Home: 0, End: duration }[e.key];
+    if (to === undefined || !duration) return;
+    e.preventDefault();
+    trimTo(handle, to);
   };
 
   const pct = (t: number) => (duration ? (t / duration) * 100 : 0);
@@ -95,7 +108,13 @@ export default function Timeline({ url, duration, start, end, current, onChange,
         {(["start", "end"] as const).map((h) => (
           <button
             key={h}
+            role="slider"
             aria-label={h === "start" ? "Trim start" : "Trim end"}
+            aria-valuemin={0}
+            aria-valuemax={Number(duration.toFixed(1))}
+            aria-valuenow={Number((h === "start" ? start : end).toFixed(1))}
+            aria-valuetext={`${(h === "start" ? start : end).toFixed(1)} seconds`}
+            onKeyDown={(e) => onHandleKey(e, h)}
             onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = h; }}
             onPointerMove={onPointerMove}
             onPointerUp={() => (drag.current = null)}
