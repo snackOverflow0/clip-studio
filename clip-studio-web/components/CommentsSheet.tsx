@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Avatar from "./Avatar";
+import LoadError from "./LoadError";
 import { HeartIcon, SmileIcon, XIcon } from "./icons";
 import { useAuth } from "@/lib/auth";
 import { addComment, deleteComment, fetchCommentLikes, fetchComments, setCommentLiked } from "@/lib/data";
@@ -18,6 +19,8 @@ export default function CommentsSheet({
 }: { clip: Clip | null; live?: boolean; docked?: boolean; onClose: () => void; onCount?: (clipId: string, change: number) => void }) {
   const { session, user, role, requireAuth } = useAuth();
   const [list, setList] = useState<Comment[] | null>(null);
+  const [failed, setFailed] = useState(false); // the comments couldn't be loaded
+  const [attempt, setAttempt] = useState(0);
   const [text, setText] = useState("");
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [likedBefore, setLikedBefore] = useState<Set<string>>(new Set()); // your likes already counted in c.likes
@@ -41,9 +44,9 @@ export default function CommentsSheet({
         const mine = await fetchCommentLikes(session.user.id, c.map((x) => x.id));
         if (!cancelled) { setLikedBefore(mine); setLiked(Object.fromEntries([...mine].map((id) => [id, true]))); }
       }
-    });
+    }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [clip, live, session]);
+  }, [clip, live, session, attempt]);
 
   useEffect(() => {
     if (!clip) return;
@@ -147,7 +150,8 @@ export default function CommentsSheet({
         </header>
 
         <ul className="no-scrollbar min-h-40 flex-1 space-y-5 overflow-y-auto px-5 pb-4 pt-2">
-          {list === null && <li className="py-10 text-center"><span className="inline-block size-6 animate-spin rounded-full border-2 border-coral border-t-transparent" /></li>}
+          {list === null && failed && <li><LoadError what="the comments" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} /></li>}
+          {list === null && !failed && <li className="py-10 text-center"><span className="inline-block size-6 animate-spin rounded-full border-2 border-coral border-t-transparent" /></li>}
           {list?.length === 0 && <li className="py-10 text-center text-sm text-muted">{closed ? "Comments are turned off." : "No comments yet. Start the conversation."}</li>}
           {threads.map((c) => {
             const under = replies.get(c.id) ?? [];

@@ -6,6 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import BottomNav from "@/components/BottomNav";
 import Avatar from "@/components/Avatar";
 import Loading from "@/components/Loading";
+import LoadError from "@/components/LoadError";
 import UnreadBadge from "@/components/UnreadBadge";
 import { ChevronRightIcon, CommentIcon, HeartIcon, MailIcon, ShieldIcon, UserIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
@@ -51,11 +52,13 @@ export default function InboxPage() {
   const [readAll, setReadAll] = useState(false);
   const [followed, setFollowed] = useState<Record<string, boolean>>({});
 
-  const all = useLoad(`inbox:${uid ?? "none"}:${ready}`, async (): Promise<Activity[]> => {
+  // null when it couldn't be loaded.
+  const [attempt, setAttempt] = useState(0);
+  const all = useLoad(`inbox:${uid ?? "none"}:${ready}:${attempt}`, async (): Promise<Activity[] | null> => {
     if (!hasSupabase) {
       return samples.map((n) => ({ id: n.id, type: n.type, body: n.body ?? "", ago: n.ago, unread: !!n.unread, actor: creatorById(n.actorId), clip: sampleClip(n) }));
     }
-    return uid ? fetchNotifications(uid) : [];
+    return uid ? fetchNotifications(uid).catch(() => null) : [];
   });
 
   const unread = useLoad(`unread:${uid ?? "none"}`, () => (uid ? countUnread(uid) : Promise.resolve(0))) ?? 0;
@@ -112,7 +115,7 @@ export default function InboxPage() {
         ))}
       </div>
       <main className="no-scrollbar flex-1 overflow-y-auto pb-4 lg:mx-auto lg:w-full lg:max-w-3xl">
-        {all === undefined ? <Loading /> : list.length === 0 && (
+        {all === undefined ? <Loading /> : all === null ? <LoadError what="your notifications" onRetry={() => setAttempt((n) => n + 1)} /> : list.length === 0 && (
           <p className="px-8 py-16 text-center text-sm text-muted">Nothing here yet. When people like, comment on or follow you, it shows up here.</p>
         )}
         <ul>
