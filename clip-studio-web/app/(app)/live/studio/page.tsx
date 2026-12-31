@@ -21,6 +21,8 @@ export default function LiveStudio() {
   const room = useRef<LiveRoom | null>(null);
   const caster = useRef<LiveBroadcaster | null>(null);
   const totals = useRef({ peak: 0, hearts: 0, comments: 0, viewers: 0 });
+  const onAir = useRef<LiveStream | null>(null); // the LIVE to end if the host leaves
+  const here = useRef(true);
 
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [cam, setCam] = useState<"starting" | "on" | "off">("starting");
@@ -74,6 +76,24 @@ export default function LiveStudio() {
     }
   }, []);
 
+  // Leaving for another page ends the LIVE, because the camera stops. This page stays mounted in
+  // the background, so it also goes back to the preview for next time. Keep this above the room's
+  // effect: the goodbye has to go out before the room closes.
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+      const s = onAir.current;
+      onAir.current = null;
+      if (s) {
+        const { peak, hearts, comments } = totals.current;
+        room.current?.send({ t: "end", from: s.hostId });
+        endLive(s.id, { peak, hearts, comments }).catch(() => {});
+      }
+      setStream(null); setEnded(null); setLines([]); setHearts([]); setViewers(0);
+    };
+  }, []);
+
   // While live: the room, a clock, and a check-in every 10 s so the stream stays listed.
   useEffect(() => {
     if (!stream || !media.current) return;
@@ -112,6 +132,9 @@ export default function LiveStudio() {
     setStarting(true); setError("");
     try {
       const s = await startLive(session.user.id, title);
+      if (!here.current) { await endLive(s.id, { peak: 0, hearts: 0, comments: 0 }); return; } // left while it was starting
+      onAir.current = s;
+      totals.current = { peak: 0, hearts: 0, comments: 0, viewers: 0 };
       const t = Date.now();
       setStartedAt(t); setNow(t);
       setStream(s);
@@ -123,6 +146,7 @@ export default function LiveStudio() {
   const end = async () => {
     if (!stream) { router.back(); return; }
     const t = totals.current;
+    onAir.current = null;
     room.current?.send({ t: "end", from: stream.hostId });
     setEnded({ seconds: Math.round((Date.now() - startedAt) / 1000), peak: t.peak, hearts: t.hearts, comments: t.comments });
     setStream(null);
