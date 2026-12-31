@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Avatar from "./Avatar";
 import ThemeToggle from "./ThemeToggle";
+import UnreadBadge from "./UnreadBadge";
 import {
   ChartIcon, CompassIcon, HomeIcon, InboxIcon, LogOutIcon, LogoMark, MoreIcon, PanelIcon, PlusIcon, RadioIcon,
   SearchIcon, TargetIcon, UserIcon, UsersIcon,
@@ -14,6 +15,7 @@ import { fetchFollowingProfiles } from "@/lib/data";
 import { creators, type Creator } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
 import { useStoredFlag } from "@/lib/useStoredFlag";
+import { useUnread } from "@/lib/useUnread";
 
 type Item = { href: string; label: string; icon: typeof HomeIcon; auth?: boolean };
 
@@ -36,6 +38,7 @@ export default function DesktopSidebar() {
   const path = usePathname();
   const router = useRouter();
   const { session, user, openLogin, signOut } = useAuth();
+  const unread = useUnread(session?.user.id);
   const [q, setQ] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
   const [collapsed, setCollapsed] = useStoredFlag("cs-sidebar");
@@ -66,7 +69,7 @@ export default function DesktopSidebar() {
   };
 
   const rowCls = (active: boolean) =>
-    `flex h-11 w-full items-center gap-3 rounded-lg text-[17px] font-semibold transition-colors ${collapsed ? "justify-center px-0" : "px-3"} ${
+    `relative flex h-11 w-full items-center gap-3 rounded-lg text-[17px] font-semibold transition-colors ${collapsed ? "justify-center px-0" : "px-3"} ${
       active ? "text-coral-ink" : "text-fg hover:bg-surface"
     }`;
 
@@ -77,6 +80,7 @@ export default function DesktopSidebar() {
       <>
         {n.href === "/profile" && user ? <Avatar user={user} size={26} /> : <Icon width={26} height={26} filled={active && n.href === "/"} strokeWidth={active ? 2.4 : 2} />}
         <span className={collapsed ? "sr-only" : ""}>{n.label}</span>
+        {n.href === "/inbox" && <UnreadBadge count={unread} className={collapsed ? "absolute left-1/2 top-0 ml-1" : "ml-auto"} />}
       </>
     );
     // Activity, Upload and Profile need an account: open the login window instead.

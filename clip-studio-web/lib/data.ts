@@ -491,6 +491,12 @@ export async function fetchNotifications(userId: string): Promise<Activity[]> {
   }));
 }
 
+export async function countUnreadNotifications(userId: string): Promise<number> {
+  if (!supabase) return 0;
+  const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).is("read_at", null);
+  return count ?? 0;
+}
+
 export async function markNotificationsRead(userId: string) {
   if (!supabase) return;
   await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", userId).is("read_at", null);

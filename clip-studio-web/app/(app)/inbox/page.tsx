@@ -6,6 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import BottomNav from "@/components/BottomNav";
 import Avatar from "@/components/Avatar";
 import Loading from "@/components/Loading";
+import UnreadBadge from "@/components/UnreadBadge";
 import { ChevronRightIcon, CommentIcon, HeartIcon, MailIcon, ShieldIcon, UserIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { fetchNotifications, markNotificationsRead, setFollowing, type Activity } from "@/lib/data";
@@ -13,6 +14,7 @@ import { countUnread } from "@/lib/messages";
 import { clipById, creatorById, notifications as samples } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
+import { refreshUnread } from "@/lib/useUnread";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -67,7 +69,7 @@ export default function InboxPage() {
 
   const markRead = () => {
     setReadAll(true);
-    if (uid) markNotificationsRead(uid).catch(() => {});
+    if (uid) markNotificationsRead(uid).then(() => refreshUnread(uid)).catch(() => {});
   };
 
   const followBack = (actorId: string) => {
@@ -98,7 +100,7 @@ export default function InboxPage() {
       <Link href="/messages" className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3 hover:bg-surface">
         <span className="grid size-11 place-items-center rounded-full bg-surface"><MailIcon width={20} height={20} /></span>
         <span className="flex-1 text-[15px] font-semibold">Messages</span>
-        {unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-coral-fill px-1.5 text-[11px] font-bold text-white">{unread > 99 ? "99+" : unread}<span className="sr-only"> unread</span></span>}
+        <UnreadBadge count={unread} />
         <ChevronRightIcon width={18} height={18} className="text-muted" />
       </Link>
       <div className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto px-4 py-3">
