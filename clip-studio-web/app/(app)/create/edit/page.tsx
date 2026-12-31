@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Timeline from "@/components/editor/Timeline";
 import MusicSheet from "@/components/MusicSheet";
 import {
-  ArrowLeftIcon, ChevronRightIcon, ExpandIcon, FilterIcon, MusicIcon, PauseIcon, PlayIcon, PlusIcon,
+  ArrowLeftIcon, ChevronRightIcon, ExpandIcon, FilterIcon, MusicIcon, PauseIcon, PlayIcon,
   RedoIcon, ScissorsIcon, SparklesIcon, StickerIcon, TextIcon, UndoIcon, XIcon,
 } from "@/components/icons";
 import { useMounted } from "@/lib/useMounted";
@@ -267,13 +267,8 @@ function Editor() {
 
       <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-[max(env(safe-area-inset-bottom),16px)] lg:max-h-[calc(100dvh-7rem)] lg:px-0">
         <h2 className="mb-3 hidden text-sm font-semibold lg:block">Timeline</h2>
-        <div className="flex items-center gap-2">
-          <div className="flex-1">
-            <Timeline url={draft.url} duration={draft.duration} start={draft.trimStart} end={draft.trimEnd} current={time} onChange={setTrim}
-              onSeek={(t) => { if (video.current) video.current.currentTime = t; }} />
-          </div>
-          <Link href="/create" aria-label="Add more footage" className="mb-5 grid size-9 place-items-center rounded-lg bg-surface"><PlusIcon width={18} height={18} /></Link>
-        </div>
+        <Timeline url={draft.url} duration={draft.duration} start={draft.trimStart} end={draft.trimEnd} current={time} onChange={setTrim}
+          onSeek={(t) => { if (video.current) video.current.currentTime = t; }} />
 
         {/* Tools */}
         <div className="mt-3 grid grid-cols-5 gap-2">
