@@ -2,6 +2,21 @@
 
 Decisions and next steps for Clip Studio.
 
+## Daily improvements (Dec 31, 2026)
+
+**Decisions**
+- Leaving the LIVE page ends the LIVE. Leaving Laser Tag closes a room nobody joined.
+- Inbox has a badge with unread notifications plus unread messages (`lib/useUnread.ts`). Notifications count as read after Read all.
+- The browser asks before closing the page while a clip is posting. If posting fails, the uploaded files are deleted.
+- Comments, search, hashtags, Inbox and Creator Studio say when they couldn't load, like clips and profiles already did.
+- The editor's + button is gone, because the editor works with one clip and the button started over.
+- Facebook opens its own share window. Messenger only shows on phones, in the phone's share menu.
+- No database change was needed.
+
+**Known limits**
+- Until `0018` is run on the live database, the Inbox badge counts notifications only.
+- Hashtags stop at letters like ñ ("#Parañaque" becomes "#Para"), in the app and in the database. Fixing it needs a migration.
+
 ## Daily improvements (Dec 30, 2026)
 
 **Decisions**
