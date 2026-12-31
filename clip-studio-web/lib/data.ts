@@ -385,7 +385,18 @@ export async function publishClip(input: {
     location_name: input.location,
     allow_comments: input.allowComments,
   });
-  if (error) throw new Error(error.message);
+  if (error) {
+    // Without a clip nothing uses the files, and they would stay public. If the answer got lost
+    // after the clip was saved, keep them.
+    const { data: saved, error: unsure } = await supabase.from("clips").select("id").eq("id", id).maybeSingle();
+    if (!saved && !unsure) {
+      await Promise.allSettled([
+        supabase.storage.from("clips").remove([videoPath]),
+        thumbPath && supabase.storage.from("thumbnails").remove([thumbPath]),
+      ]);
+    }
+    if (!saved) throw await refusal(error, input.userId, "Your clip couldn't be posted. Try again.");
+  }
   input.onProgress?.(100);
   return id;
 }
