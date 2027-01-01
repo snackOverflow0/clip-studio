@@ -52,7 +52,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     let resetting = openedFromReset;
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
-      setSession(s);
+      // Supabase reports the same sign-in again each time you come back to the tab. Keeping the
+      // object as it is saves every screen from loading again.
+      setSession((old) => (old && s && old.access_token === s.access_token ? old : s));
       loadProfile(s);
       if (!s) return;
       // A reset link signs the person in, so ask for the new password right away.

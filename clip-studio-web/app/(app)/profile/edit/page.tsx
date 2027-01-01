@@ -24,9 +24,11 @@ export default function EditProfilePage() {
   const usernameOk = /^[a-z0-9_.]{3,24}$/.test(form.username);
 
   // When the real profile arrives (after sign-in loads), fill the form with it.
-  const [filledFor, setFilledFor] = useState(user);
-  if (user && user !== filledFor) {
-    setFilledFor(user);
+  // Only once for each account: the profile also loads again when you come back to the tab, and
+  // that must not replace what you typed.
+  const [filledFor, setFilledFor] = useState(user?.id);
+  if (user && user.id !== filledFor) {
+    setFilledFor(user.id);
     setForm({ displayName: user.displayName, username: user.username, bio: user.bio });
   }
 
