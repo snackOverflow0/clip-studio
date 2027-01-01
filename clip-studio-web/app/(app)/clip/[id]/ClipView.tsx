@@ -13,6 +13,7 @@ import { fetchClip, fetchEngagement, recordView, setFollowing, setLiked, setSave
 import { clipById, type Clip } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
 import { DESKTOP, useMediaQuery } from "@/lib/useMediaQuery";
+import { changeVolume, toggleMuted, useSound } from "@/lib/useSound";
 
 // A single clip (opened from a grid or a shared link). On computers it is laid out like a
 // video page: the player stage on the left and the comments open beside it.
@@ -26,8 +27,7 @@ export default function ClipView() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const desktop = useMediaQuery(DESKTOP);
-  const [muted, setMuted] = useState(true);
-  const [volume, setVolume] = useState(1);
+  const { muted, volume } = useSound();
   const [speed, setSpeed] = useState(1);
   const [liked, setL] = useState(false);
   const [saved, setS] = useState(false);
@@ -98,8 +98,8 @@ export default function ClipView() {
         saved={saved}
         following={following}
         isOwn={uid === clip.creatorId}
-        onToggleMute={() => setMuted((m) => !m)}
-        onVolume={(v) => { setVolume(v); setMuted(v === 0); }}
+        onToggleMute={toggleMuted}
+        onVolume={changeVolume}
         onSpeed={setSpeed}
         onLike={(on) => requireAuth(() => {
           const next = on ?? !liked;

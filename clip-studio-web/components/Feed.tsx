@@ -16,6 +16,7 @@ import { hasSupabase } from "@/lib/supabase";
 import { isTypingTarget } from "@/lib/keys";
 import type { Watched } from "@/lib/watch";
 import { DESKTOP, useMediaQuery } from "@/lib/useMediaQuery";
+import { changeVolume, toggleMuted, useSound } from "@/lib/useSound";
 
 const SAMPLE_FOLLOWING = new Set(["u3", "u5", "u4"]);
 
@@ -34,8 +35,7 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
   const [saved, setSavedSet] = useState<Set<string>>(new Set());
   const [following, setFollowingSet] = useState<Set<string>>(new Set());
   const [active, setActive] = useState(0);
-  const [muted, setMuted] = useState(true);
-  const [volume, setVolume] = useState(1);
+  const { muted, volume } = useSound();
   const [speed, setSpeed] = useState(1);
   const [commentsFor, setCommentsFor] = useState<Clip | null>(null);
   const [shareFor, setShareFor] = useState<Clip | null>(null);
@@ -105,7 +105,7 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
         e.preventDefault();
         root.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * root.clientHeight, behavior: "smooth" });
       } else if (e.key === "m" || e.key === "M") {
-        setMuted((m) => !m);
+        toggleMuted();
       } else if (e.key === "c" || e.key === "C") {
         const { list: l, active: i, commentsFor: open } = keyState.current;
         setCommentsFor(open ? null : l?.[i] ?? null);
@@ -214,8 +214,8 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
                 saved={saved.has(clip.id)}
                 following={following.has(clip.creatorId)}
                 isOwn={!!uid && clip.creatorId === uid}
-                onToggleMute={() => setMuted((m) => !m)}
-                onVolume={(v) => { setVolume(v); setMuted(v === 0); }}
+                onToggleMute={toggleMuted}
+                onVolume={changeVolume}
                 onSpeed={setSpeed}
                 onLike={(on) => like(clip, on)}
                 onSave={() => save(clip)}
