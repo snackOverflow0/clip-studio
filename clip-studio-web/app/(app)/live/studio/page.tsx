@@ -26,6 +26,7 @@ export default function LiveStudio() {
 
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [cam, setCam] = useState<"starting" | "on" | "off">("starting");
+  const [cameraTry, setCameraTry] = useState(0);
   const [micOn, setMicOn] = useState(true);
   const [title, setTitle] = useState("");
   const [stream, setStream] = useState<LiveStream | null>(null);
@@ -60,7 +61,7 @@ export default function LiveStudio() {
     return () => { cancelled = true; };
     // micOn is applied separately below; restarting the camera for it would drop viewers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [facing]);
+  }, [facing, cameraTry]);
 
   useEffect(() => { media.current?.getAudioTracks().forEach((t) => { t.enabled = micOn; }); }, [micOn]);
   useEffect(() => () => media.current?.getTracks().forEach((t) => t.stop()), []);
@@ -196,7 +197,7 @@ export default function LiveStudio() {
   return (
     <div className="relative flex-1 overflow-hidden bg-black text-white lg:my-4 lg:h-[calc(100dvh-2rem)] lg:w-auto lg:flex-none lg:self-center lg:aspect-[9/16] lg:rounded-2xl lg:shadow-2xl">
       <video ref={video} playsInline muted className={`absolute inset-0 h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`} />
-      {cam === "off" && <div className="absolute inset-0 grid place-items-center bg-charcoal p-8 text-center text-sm text-white/70">Allow the camera and microphone to go live.</div>}
+      {cam === "off" && <div className="absolute inset-0 bg-charcoal" />}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/60" />
 
       {/* Top bar */}
@@ -232,6 +233,12 @@ export default function LiveStudio() {
               <button onClick={goLive} disabled={starting || cam !== "on"} className="mt-3 h-11 w-full rounded-full bg-coral-fill text-sm font-bold hover:bg-coral-fill-hover disabled:opacity-50">
                 {starting ? "Starting…" : "Go LIVE"}
               </button>
+              {cam === "off" && (
+                <div role="alert" className="mt-3 flex items-center justify-between gap-3 text-sm">
+                  <p>Allow the camera and microphone for this site, then try again.</p>
+                  <button onClick={() => { setCam("starting"); setCameraTry((n) => n + 1); }} className="h-10 shrink-0 rounded-full bg-white/15 px-4 font-semibold hover:bg-white/25">Try again</button>
+                </div>
+              )}
               {error && <p role="alert" className="mt-2 text-xs text-coral-ink">{error}</p>}
             </>
           )}
