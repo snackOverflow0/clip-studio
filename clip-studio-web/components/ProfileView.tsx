@@ -32,8 +32,10 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
   // Is the signed-in user already following this profile?
   useEffect(() => {
     if (!live || isMe || !session || !supabase) return;
+    let cancelled = false;
     supabase.from("follows").select("following_id").eq("follower_id", session.user.id).eq("following_id", user.id).maybeSingle()
-      .then(({ data }) => { setFollowing(!!data); setWasFollowing(!!data); });
+      .then(({ data }) => { if (!cancelled) { setFollowing(!!data); setWasFollowing(!!data); } });
+    return () => { cancelled = true; setFollowing(false); setWasFollowing(false); }; // for when you log out
   }, [live, isMe, session, user.id]);
 
   const toggleFollow = () => requireAuth(() => {

@@ -64,6 +64,8 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
           if (uid) {
             const e = await fetchEngagement(uid, real.map((c) => c.id));
             if (!cancelled) { setLikedSet(e.liked); setSavedSet(e.saved); setFollowingSet(e.following); }
+          } else { // logged out: these were the last person's
+            setLikedSet(new Set()); setSavedSet(new Set()); setFollowingSet(new Set());
           }
         }
       } catch {
