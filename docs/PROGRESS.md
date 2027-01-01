@@ -2,6 +2,19 @@
 
 Decisions and next steps for Clip Studio.
 
+## Daily improvements (Jan 1, 2027)
+
+**Decisions**
+- Coming back to the browser tab no longer reloads every screen or resets the Edit profile form.
+- Logging out clears the likes, favorites and follows on screen. Edit profile asks signed-out visitors to log in.
+- A LIVE counts as ended when its host hasn't checked in for 30 seconds and no video arrives (`isOver` in `lib/live.ts`).
+- Sound and volume are shared by all clips (`lib/useSound.ts`) until a reload, because browsers block sound on a fresh page.
+- Every page has its own tab title. Pages that run in the browser set it in a `layout.tsx` beside them.
+- No database change was needed.
+
+**Known limits**
+- A viewer whose device clock is wrong by more than 30 seconds may see "ended" for a moment while a LIVE connects slowly.
+
 ## Daily improvements (Dec 31, 2026)
 
 **Decisions**
