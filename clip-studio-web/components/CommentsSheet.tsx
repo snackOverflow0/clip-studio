@@ -34,10 +34,12 @@ export default function CommentsSheet({
   const dialog = useDialogFocus<HTMLElement>(!!clip && !docked);
 
   // Parents key this component by clip id, so the list starts empty (spinner) for each clip.
+  // Only the id matters here: the clip object also changes with every like and comment.
+  const clipId = clip?.id;
   useEffect(() => {
-    if (!clip) return;
+    if (!clipId) return;
     let cancelled = false;
-    const load = live ? fetchComments(clip.id).then((c) => c ?? []) : Promise.resolve(sampleComments.filter((c) => c.clipId === clip.id));
+    const load = live ? fetchComments(clipId).then((c) => c ?? []) : Promise.resolve(sampleComments.filter((c) => c.clipId === clipId));
     load.then(async (c) => {
       if (cancelled) return;
       setList(c);
@@ -47,7 +49,7 @@ export default function CommentsSheet({
       }
     }).catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [clip, live, session, attempt]);
+  }, [clipId, live, session, attempt]);
 
   useEffect(() => {
     if (!clip) return;
