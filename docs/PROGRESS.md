@@ -2,6 +2,20 @@
 
 Decisions and next steps for Clip Studio.
 
+## Daily improvements (Jan 2, 2027)
+
+**Decisions**
+- Search looks through all hashtags that have clips (`searchTags`), not only the 20 trending ones.
+- A link to a clip with `?comments` opens its comments. Inbox uses it for comments and replies.
+- Text and stickers can be resized in the editor, in steps of a fifth.
+- Clip grids show covers and load a video only for its hover preview. The feed loads the clip on screen and the next one.
+- "About" and "Terms and privacy" are gone from the sidebar until those pages exist.
+- No database change was needed.
+
+**Known limits**
+- Clips posted without a cover still load a little of their video in grids.
+- The number of clips beside a hashtag in search can include clips that moderators removed.
+
 ## Daily improvements (Jan 1, 2027)
 
 **Decisions**
