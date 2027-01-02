@@ -176,9 +176,7 @@ export default function DesktopSidebar() {
 
       {!collapsed && (
         <footer className="mt-3 space-y-1.5 border-t border-line px-2 pt-4 text-[13px] font-semibold text-muted">
-          <p><Link href="/discover" className="hover:underline">About</Link></p>
           <p><Link href="/studio" className="hover:underline">Creators</Link></p>
-          <p><Link href="/discover" className="hover:underline">Terms and privacy</Link></p>
           <p className="pt-1 text-[11px] font-normal">© 2026 Clip Studio</p>
         </footer>
       )}
