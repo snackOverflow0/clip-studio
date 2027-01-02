@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import ClipCard from "@/components/ClipCard";
 import CommentsSheet from "@/components/CommentsSheet";
@@ -20,6 +20,7 @@ import { changeVolume, toggleMuted, useSound } from "@/lib/useSound";
 export default function ClipView() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const fromComment = useSearchParams().has("comments");
   const { session, requireAuth } = useAuth();
   const uid = session?.user.id ?? null;
   const [clip, setClip] = useState<Clip | null | undefined>(undefined);
@@ -54,7 +55,8 @@ export default function ClipView() {
     return () => { cancelled = true; setL(false); setS(false); setF(false); };
   }, [live, clipId, creatorId, uid]);
 
-  const showComments = comments ?? desktop; // computers start with the comments open
+  // Computers start with the comments open, and so do links from a notification about a comment.
+  const showComments = comments ?? (desktop || fromComment);
 
   if (failed && !clip) return <LoadError what="this clip" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />;
   if (clip === undefined) return <div className="grid flex-1 place-items-center"><span className="size-8 animate-spin rounded-full border-2 border-coral border-t-transparent" /></div>;

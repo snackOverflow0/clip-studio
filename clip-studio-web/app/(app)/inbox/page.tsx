@@ -123,6 +123,8 @@ export default function InboxPage() {
             const actor = n.actor;
             const clip = n.clip;
             const system = isSystem(n.type);
+            const talk = !!clip && !clip.removed && ["comment", "reply", "mention"].includes(n.type);
+            const open = `/clip/${clip?.id}${talk ? "?comments" : ""}`;
             const follows = !!actor && (followed[actor.id] ?? !!n.followed);
             const Badge = n.type === "like" ? HeartIcon : n.type === "follow" ? UserIcon : system ? ShieldIcon : CommentIcon;
             return (
@@ -142,11 +144,12 @@ export default function InboxPage() {
                   <span className={system ? "font-semibold" : ""}>{text[n.type] ?? ""}</span>
                   {n.body && <span className="text-muted"> {n.body}</span>}
                   <span className="text-xs text-muted"> · {n.ago}</span>
+                  {talk && <Link href={open} className="ml-1 font-semibold text-coral-ink">{n.type === "reply" ? "See reply" : "See comment"}</Link>}
                 </p>
                 {n.type === "clip_removed" && clip?.removed ? (
                   <Link href={`/appeal/${clip.id}`} className="rounded-lg bg-coral-fill px-3 py-1.5 text-xs font-semibold text-white">Appeal</Link>
                 ) : clip ? (
-                  <Link href={`/clip/${clip.id}`} aria-label="Open clip" className="block h-14 w-11 shrink-0 overflow-hidden rounded-md"
+                  <Link href={open} aria-label="Open clip" className="block h-14 w-11 shrink-0 overflow-hidden rounded-md"
                     style={{ background: `linear-gradient(160deg, hsl(${clip.hue} 60% 45%), hsl(${(clip.hue + 50) % 360} 55% 18%))` }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {clip.posterUrl && <img src={clip.posterUrl} alt="" className="h-full w-full object-cover" />}
