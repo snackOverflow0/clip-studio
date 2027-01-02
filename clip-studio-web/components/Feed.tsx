@@ -207,6 +207,7 @@ export default function Feed({ kind }: { kind: "foryou" | "following" }) {
               <ClipCard
                 clip={clip}
                 active={i === active}
+                next={i === active + 1}
                 muted={muted}
                 volume={volume}
                 speed={speed}
