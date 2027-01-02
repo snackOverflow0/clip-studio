@@ -17,6 +17,8 @@ import {
 interface Props {
   clip: Clip;
   active: boolean;
+  /** The clip after the one on screen: it loads ahead, so it starts right away. */
+  next?: boolean;
   muted: boolean;
   volume: number;
   speed: number;
@@ -42,7 +44,7 @@ interface Props {
 // the action column on the right and a player bar (seek, time, speed, volume, full screen)
 // along its bottom edge.
 export default function ClipCard({
-  clip, active, muted, volume, speed, liked, saved, following, isOwn = false,
+  clip, active, next = false, muted, volume, speed, liked, saved, following, isOwn = false,
   onToggleMute, onVolume, onSpeed, onLike, onSave, onFollow, onOpenComments, onOpenShare, onWatched,
 }: Props) {
   const creator = clip.creator ?? creatorById(clip.creatorId);
@@ -182,7 +184,7 @@ export default function ClipCard({
             loop
             muted={muted}
             playsInline
-            preload={active ? "auto" : "metadata"}
+            preload={active || next ? "auto" : clip.posterUrl ? "none" : "metadata"}
             onLoadedMetadata={(e) => { if (Number.isFinite(e.currentTarget.duration)) setDuration(e.currentTarget.duration); }}
             onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
             onPlay={() => setPaused(false)}

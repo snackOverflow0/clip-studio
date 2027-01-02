@@ -32,8 +32,10 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
   // Is the signed-in user already following this profile?
   useEffect(() => {
     if (!live || isMe || !session || !supabase) return;
+    let cancelled = false;
     supabase.from("follows").select("following_id").eq("follower_id", session.user.id).eq("following_id", user.id).maybeSingle()
-      .then(({ data }) => { setFollowing(!!data); setWasFollowing(!!data); });
+      .then(({ data }) => { if (!cancelled) { setFollowing(!!data); setWasFollowing(!!data); } });
+    return () => { cancelled = true; setFollowing(false); setWasFollowing(false); }; // for when you log out
   }, [live, isMe, session, user.id]);
 
   const toggleFollow = () => requireAuth(() => {
@@ -86,14 +88,14 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
           </h1>
           <p className="text-[15px] text-muted lg:mt-0.5 lg:text-base lg:font-semibold lg:text-fg">{user.displayName}</p>
 
-          <div className="mt-4 flex w-full max-w-xs gap-2 lg:order-last lg:mt-4 lg:max-w-none">
+          <div className="mt-4 flex w-full max-w-sm justify-center gap-2 whitespace-nowrap lg:order-last lg:mt-4 lg:max-w-none">
             {isMe ? (
               <>
-                <Link href="/profile/edit" className="flex-1 rounded-lg bg-coral-fill px-6 py-2 text-center text-[15px] font-semibold text-white hover:bg-coral-fill-hover lg:flex-none">Edit profile</Link>
-                <Link href="/studio" className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-surface px-4 py-2 text-[15px] font-semibold hover:bg-surface-2 lg:flex-none">
-                  <ChartIcon width={18} height={18} /> Creator Studio
+                <Link href="/profile/edit" className="flex-1 rounded-lg bg-coral-fill px-3 py-2 text-center text-[15px] font-semibold text-white hover:bg-coral-fill-hover lg:flex-none lg:px-6">Edit profile</Link>
+                <Link href="/studio" className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-surface px-3 py-2 text-[15px] font-semibold hover:bg-surface-2 lg:flex-none lg:px-4">
+                  <ChartIcon width={18} height={18} className="hidden lg:block" /> <span><span className="sr-only lg:not-sr-only">Creator </span>Studio</span>
                 </Link>
-                {live && <button onClick={() => signOut()} className="rounded-lg bg-surface px-4 py-2 text-[15px] font-semibold hover:bg-surface-2">Log out</button>}
+                {live && <button onClick={() => signOut()} className="rounded-lg bg-surface px-3 py-2 text-[15px] font-semibold hover:bg-surface-2 lg:px-4">Log out</button>}
               </>
             ) : (
               <>
@@ -148,16 +150,12 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
           ))}
         </nav>
         {tab === "clips" && own.length > 1 && (
-          <div className="mb-2 hidden rounded-lg bg-surface p-0.5 sm:flex" role="group" aria-label="Sort videos">
-            {(["latest", "popular", "oldest"] as const).map((k) => (
-              <button key={k} onClick={() => setSort(k)} aria-pressed={sort === k}
-                className={`rounded-md px-3 py-1 text-sm font-semibold capitalize ${sort === k ? "bg-bg shadow-sm" : "text-muted hover:text-fg"}`}>
-                {k}
-              </button>
-            ))}
-          </div>
+          <div className="mb-2 hidden sm:block"><SortVideos sort={sort} onSort={setSort} /></div>
         )}
       </div>
+
+      {/* Phones have no room for it beside the tabs */}
+      {tab === "clips" && own.length > 1 && <div className="flex justify-center py-2 sm:hidden"><SortVideos sort={sort} onSort={setSort} /></div>}
 
       {!loaded ? <div className="py-14"><Loading /></div> : live && tab !== "clips" && !collection?.list ? (
         <LoadError what={tab === "saved" ? "your favorites" : "your liked videos"} onRetry={() => { setCollection(null); setAttempt((n) => n + 1); }} />
@@ -179,6 +177,19 @@ export default function ProfileView({ user, isMe = false, realClips }: { user: C
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function SortVideos({ sort, onSort }: { sort: Sort; onSort: (s: Sort) => void }) {
+  return (
+    <div className="flex rounded-lg bg-surface p-0.5" role="group" aria-label="Sort videos">
+      {(["latest", "popular", "oldest"] as const).map((k) => (
+        <button key={k} onClick={() => onSort(k)} aria-pressed={sort === k}
+          className={`rounded-md px-4 py-2 text-sm font-semibold capitalize sm:px-3 sm:py-1 ${sort === k ? "bg-bg shadow-sm" : "text-muted hover:text-fg"}`}>
+          {k}
+        </button>
+      ))}
     </div>
   );
 }

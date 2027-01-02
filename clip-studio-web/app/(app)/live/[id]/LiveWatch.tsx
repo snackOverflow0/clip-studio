@@ -9,7 +9,7 @@ import { EyeIcon, MuteIcon, ShareIcon, VolumeIcon, XIcon } from "@/components/ic
 import { LiveChat, LiveComposer, LiveHearts, addFloatingHeart, type ChatLine, type FloatingHeart } from "@/components/LiveOverlay";
 import { useAuth } from "@/lib/auth";
 import { compact } from "@/lib/format";
-import { LiveReceiver, fetchLive, openLiveRoom, type LiveMessage, type LiveRoom } from "@/lib/live";
+import { LiveReceiver, fetchLive, isOver, openLiveRoom, type LiveMessage, type LiveRoom } from "@/lib/live";
 import { useLoad } from "@/lib/useLoad";
 
 type Status = "connecting" | "playing" | "ended" | "trouble";
@@ -56,7 +56,12 @@ export default function LiveWatch() {
     const ask = () => { if (!receiver.current?.connected) r.send({ t: "join", from: myKey }); };
     ask();
     const id = window.setInterval(ask, 4000);
-    return () => { window.clearInterval(id); receiver.current?.close(); receiver.current = null; r.close(); room.current = null; };
+    // No video? The host may be gone without having ended the LIVE, so stop saying "Connecting".
+    const check = window.setInterval(async () => {
+      if (receiver.current?.connected || !(await isOver(stream.id).catch(() => false))) return;
+      if (receiver.current && !receiver.current.connected) setStatus("ended");
+    }, 8000);
+    return () => { window.clearInterval(id); window.clearInterval(check); receiver.current?.close(); receiver.current = null; r.close(); room.current = null; };
   }, [stream, myKey, user?.username, onMessage]);
 
   useEffect(() => { if (video.current) video.current.muted = muted; }, [muted]);

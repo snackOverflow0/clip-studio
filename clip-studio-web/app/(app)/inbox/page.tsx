@@ -6,6 +6,8 @@ import PageHeader from "@/components/PageHeader";
 import BottomNav from "@/components/BottomNav";
 import Avatar from "@/components/Avatar";
 import Loading from "@/components/Loading";
+import LoadError from "@/components/LoadError";
+import UnreadBadge from "@/components/UnreadBadge";
 import { ChevronRightIcon, CommentIcon, HeartIcon, MailIcon, ShieldIcon, UserIcon } from "@/components/icons";
 import { useAuth } from "@/lib/auth";
 import { fetchNotifications, markNotificationsRead, setFollowing, type Activity } from "@/lib/data";
@@ -13,6 +15,7 @@ import { countUnread } from "@/lib/messages";
 import { clipById, creatorById, notifications as samples } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
+import { refreshUnread } from "@/lib/useUnread";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -49,11 +52,13 @@ export default function InboxPage() {
   const [readAll, setReadAll] = useState(false);
   const [followed, setFollowed] = useState<Record<string, boolean>>({});
 
-  const all = useLoad(`inbox:${uid ?? "none"}:${ready}`, async (): Promise<Activity[]> => {
+  // null when it couldn't be loaded.
+  const [attempt, setAttempt] = useState(0);
+  const all = useLoad(`inbox:${uid ?? "none"}:${ready}:${attempt}`, async (): Promise<Activity[] | null> => {
     if (!hasSupabase) {
       return samples.map((n) => ({ id: n.id, type: n.type, body: n.body ?? "", ago: n.ago, unread: !!n.unread, actor: creatorById(n.actorId), clip: sampleClip(n) }));
     }
-    return uid ? fetchNotifications(uid) : [];
+    return uid ? fetchNotifications(uid).catch(() => null) : [];
   });
 
   const unread = useLoad(`unread:${uid ?? "none"}`, () => (uid ? countUnread(uid) : Promise.resolve(0))) ?? 0;
@@ -67,7 +72,7 @@ export default function InboxPage() {
 
   const markRead = () => {
     setReadAll(true);
-    if (uid) markNotificationsRead(uid).catch(() => {});
+    if (uid) markNotificationsRead(uid).then(() => refreshUnread(uid)).catch(() => {});
   };
 
   const followBack = (actorId: string) => {
@@ -98,7 +103,7 @@ export default function InboxPage() {
       <Link href="/messages" className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3 hover:bg-surface">
         <span className="grid size-11 place-items-center rounded-full bg-surface"><MailIcon width={20} height={20} /></span>
         <span className="flex-1 text-[15px] font-semibold">Messages</span>
-        {unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-coral-fill px-1.5 text-[11px] font-bold text-white">{unread > 99 ? "99+" : unread}<span className="sr-only"> unread</span></span>}
+        <UnreadBadge count={unread} />
         <ChevronRightIcon width={18} height={18} className="text-muted" />
       </Link>
       <div className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto px-4 py-3">
@@ -110,7 +115,7 @@ export default function InboxPage() {
         ))}
       </div>
       <main className="no-scrollbar flex-1 overflow-y-auto pb-4 lg:mx-auto lg:w-full lg:max-w-3xl">
-        {all === undefined ? <Loading /> : list.length === 0 && (
+        {all === undefined ? <Loading /> : all === null ? <LoadError what="your notifications" onRetry={() => setAttempt((n) => n + 1)} /> : list.length === 0 && (
           <p className="px-8 py-16 text-center text-sm text-muted">Nothing here yet. When people like, comment on or follow you, it shows up here.</p>
         )}
         <ul>
@@ -118,6 +123,8 @@ export default function InboxPage() {
             const actor = n.actor;
             const clip = n.clip;
             const system = isSystem(n.type);
+            const talk = !!clip && !clip.removed && ["comment", "reply", "mention"].includes(n.type);
+            const open = `/clip/${clip?.id}${talk ? "?comments" : ""}`;
             const follows = !!actor && (followed[actor.id] ?? !!n.followed);
             const Badge = n.type === "like" ? HeartIcon : n.type === "follow" ? UserIcon : system ? ShieldIcon : CommentIcon;
             return (
@@ -137,11 +144,12 @@ export default function InboxPage() {
                   <span className={system ? "font-semibold" : ""}>{text[n.type] ?? ""}</span>
                   {n.body && <span className="text-muted"> {n.body}</span>}
                   <span className="text-xs text-muted"> · {n.ago}</span>
+                  {talk && <Link href={open} className="ml-1 font-semibold text-coral-ink">{n.type === "reply" ? "See reply" : "See comment"}</Link>}
                 </p>
                 {n.type === "clip_removed" && clip?.removed ? (
                   <Link href={`/appeal/${clip.id}`} className="rounded-lg bg-coral-fill px-3 py-1.5 text-xs font-semibold text-white">Appeal</Link>
                 ) : clip ? (
-                  <Link href={`/clip/${clip.id}`} aria-label="Open clip" className="block h-14 w-11 shrink-0 overflow-hidden rounded-md"
+                  <Link href={open} aria-label="Open clip" className="block h-14 w-11 shrink-0 overflow-hidden rounded-md"
                     style={{ background: `linear-gradient(160deg, hsl(${clip.hue} 60% 45%), hsl(${(clip.hue + 50) % 360} 55% 18%))` }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {clip.posterUrl && <img src={clip.posterUrl} alt="" className="h-full w-full object-cover" />}

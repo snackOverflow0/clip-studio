@@ -52,8 +52,8 @@ export default function DuelView() {
   useEffect(() => { score.current = { mine: myHits, taken }; }, [myHits, taken]);
 
   // Refs the message handler and the clock read, so the channel isn't reopened on every change.
-  const isHostRef = useRef(false), meRef = useRef(""), nameRef = useRef(""), secondsRef = useRef(60), duelIdRef = useRef<string | null>(null);
-  useEffect(() => { isHostRef.current = isHost; meRef.current = me; nameRef.current = myName; secondsRef.current = seconds; duelIdRef.current = duelId; });
+  const isHostRef = useRef(false), meRef = useRef(""), nameRef = useRef(""), secondsRef = useRef(60), duelIdRef = useRef<string | null>(null), phaseRef = useRef<Phase>("lobby");
+  useEffect(() => { isHostRef.current = isHost; meRef.current = me; nameRef.current = myName; secondsRef.current = seconds; duelIdRef.current = duelId; phaseRef.current = phase; });
 
 
   const endAt = startAt + seconds * 1000;
@@ -195,16 +195,18 @@ export default function DuelView() {
     });
   };
 
-  const leave = async () => {
-    if (isHost && phase === "waiting" && !demo && duelId) await cancelDuel(duelId);
-    router.push("/");
-  };
-
-  const again = () => {
+  const again = useCallback(() => {
     started.current = false;
-    setDuelId(null); setCode(""); setRival(null); setMyHits(0); setTaken(0); setResult(null); setError(""); setStartAt(0);
+    setDuelId(null); setCode(""); setIsHost(false); setRival(null); setMyHits(0); setTaken(0); setResult(null); setError(""); setStartAt(0);
     setPhase("lobby");
-  };
+  }, []);
+
+  // Leaving the page closes a room nobody joined yet, so its code can't lead anyone into an
+  // empty duel. This page stays mounted in the background, so it also goes back to the start.
+  useEffect(() => () => {
+    if (isHostRef.current && phaseRef.current === "waiting" && !demo && duelIdRef.current) cancelDuel(duelIdRef.current);
+    again();
+  }, [demo, again]);
 
   const shareUrl = typeof window !== "undefined" && code ? `${window.location.origin}/duel?join=${code}${demo ? "&demo" : ""}` : "";
   const copy = async () => {
@@ -238,7 +240,7 @@ export default function DuelView() {
           </div>
 
           <div className="absolute left-3 top-[max(calc(env(safe-area-inset-top)+64px),78px)] z-20 flex gap-2">
-            <button type="button" onClick={leave} aria-label="Leave the duel" className="grid size-11 place-items-center rounded-full bg-black/45 backdrop-blur"><XIcon width={20} height={20} /></button>
+            <button type="button" onClick={() => router.push("/")} aria-label="Leave the duel" className="grid size-11 place-items-center rounded-full bg-black/45 backdrop-blur"><XIcon width={20} height={20} /></button>
             <button type="button" onClick={() => setMuted((m) => !m)} aria-label={muted ? "Sound on" : "Sound off"} className="grid size-11 place-items-center rounded-full bg-black/45 backdrop-blur">
               {muted ? <MuteIcon width={20} height={20} /> : <VolumeIcon width={20} height={20} />}
             </button>
@@ -308,7 +310,7 @@ export default function DuelView() {
                 <option value={120}>2 minutes</option>
               </select>
             </label>
-            <button type="button" onClick={host} className="mt-4 h-12 w-full rounded-full bg-coral-fill font-bold hover:bg-coral-fill-hover">Make a room</button>
+            <button type="button" onClick={host} disabled={phase === "joining"} className="mt-4 h-12 w-full rounded-full bg-coral-fill font-bold hover:bg-coral-fill-hover disabled:opacity-50">Make a room</button>
           </div>
 
           <form onSubmit={join} className="mt-4 rounded-2xl bg-white/[0.06] p-5">
@@ -318,10 +320,16 @@ export default function DuelView() {
               <input id="duel-code" value={joinCode} onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
                 placeholder="ABC123" autoComplete="off" inputMode="text" maxLength={6}
                 className="h-12 min-w-0 flex-1 rounded-xl bg-white/10 px-4 font-mono text-lg tracking-[0.2em] text-white outline-none placeholder:text-white/30 focus:ring-2 focus:ring-coral/60" />
-              <button type="submit" disabled={phase === "joining"} className="h-12 rounded-xl bg-white px-5 font-bold text-charcoal disabled:opacity-50">{phase === "joining" ? "Joining…" : "Join"}</button>
+              <button type="submit" disabled={phase === "joining"} className="h-12 shrink-0 rounded-xl bg-white px-5 font-bold text-charcoal disabled:opacity-50">{phase !== "joining" ? "Join" : duelId ? "Waiting…" : "Joining…"}</button>
             </div>
           </form>
 
+          {phase === "joining" && duelId && (
+            <div role="status" className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-white/10 p-3 text-sm">
+              <p>You&apos;re in room {code}. The duel starts when the other player has Laser Tag open on their screen.</p>
+              <button type="button" onClick={again} className="h-10 shrink-0 rounded-full bg-white/15 px-4 font-semibold hover:bg-white/25">Leave room</button>
+            </div>
+          )}
           {error && <p role="alert" className="mt-4 text-sm font-semibold text-coral-ink">{error}</p>}
           <p className="mt-6 text-xs text-white/50">
             Play where it&apos;s safe to move around. Works best in good light with your whole body in view.{demo ? " Practice mode: open this page in a second tab to play against yourself." : ""}

@@ -33,6 +33,7 @@ export const PlayIcon = (p: P) => (<svg {...base({ ...p, filled: true })}><path 
 export const PauseIcon = (p: P) => (<svg {...base({ ...p, filled: true })}><path d="M6 4h4v16H6zM14 4h4v16h-4z" stroke="none" /></svg>);
 export const VolumeIcon = (p: P) => (<svg {...base(p)}><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7" /></svg>);
 export const MuteIcon = (p: P) => (<svg {...base(p)}><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="m17 9 5 5M22 9l-5 5" /></svg>);
+export const MinusIcon = (p: P) => (<svg {...base(p)}><path d="M5 12h14" /></svg>);
 export const XIcon = (p: P) => (<svg {...base(p)}><path d="M6 6l12 12M18 6 6 18" /></svg>);
 export const ArrowLeftIcon = (p: P) => (<svg {...base(p)}><path d="M15 5l-7 7 7 7" /></svg>);
 export const ChevronRightIcon = (p: P) => (<svg {...base(p)}><path d="m9 5 7 7-7 7" /></svg>);

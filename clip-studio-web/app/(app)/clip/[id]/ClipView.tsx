@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import ClipCard from "@/components/ClipCard";
 import CommentsSheet from "@/components/CommentsSheet";
@@ -13,12 +13,14 @@ import { fetchClip, fetchEngagement, recordView, setFollowing, setLiked, setSave
 import { clipById, type Clip } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
 import { DESKTOP, useMediaQuery } from "@/lib/useMediaQuery";
+import { changeVolume, toggleMuted, useSound } from "@/lib/useSound";
 
 // A single clip (opened from a grid or a shared link). On computers it is laid out like a
 // video page: the player stage on the left and the comments open beside it.
 export default function ClipView() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const fromComment = useSearchParams().has("comments");
   const { session, requireAuth } = useAuth();
   const uid = session?.user.id ?? null;
   const [clip, setClip] = useState<Clip | null | undefined>(undefined);
@@ -26,14 +28,14 @@ export default function ClipView() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const desktop = useMediaQuery(DESKTOP);
-  const [muted, setMuted] = useState(true);
-  const [volume, setVolume] = useState(1);
+  const { muted, volume } = useSound();
   const [speed, setSpeed] = useState(1);
   const [liked, setL] = useState(false);
   const [saved, setS] = useState(false);
   const [following, setF] = useState(false);
   const [comments, setComments] = useState<boolean | null>(null); // null until opened or closed by hand
   const [share, setShare] = useState(false);
+  const clipId = clip?.id, creatorId = clip?.creatorId;
   const viewed = useRef<string | null>(null); // one view each time the page is opened
 
   useEffect(() => {
@@ -46,11 +48,15 @@ export default function ClipView() {
   }, [id, attempt]);
 
   useEffect(() => {
-    if (!live || !clip || !uid) return;
-    fetchEngagement(uid, [clip.id]).then((e) => { setL(e.liked.has(clip.id)); setS(e.saved.has(clip.id)); setF(e.following.has(clip.creatorId)); });
-  }, [live, clip, uid]);
+    if (!live || !clipId || !creatorId || !uid) return;
+    let cancelled = false;
+    fetchEngagement(uid, [clipId]).then((e) => { if (!cancelled) { setL(e.liked.has(clipId)); setS(e.saved.has(clipId)); setF(e.following.has(creatorId)); } });
+    // Logging out clears them, so the next person doesn't see someone else's likes.
+    return () => { cancelled = true; setL(false); setS(false); setF(false); };
+  }, [live, clipId, creatorId, uid]);
 
-  const showComments = comments ?? desktop; // computers start with the comments open
+  // Computers start with the comments open, and so do links from a notification about a comment.
+  const showComments = comments ?? (desktop || fromComment);
 
   if (failed && !clip) return <LoadError what="this clip" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />;
   if (clip === undefined) return <div className="grid flex-1 place-items-center"><span className="size-8 animate-spin rounded-full border-2 border-coral border-t-transparent" /></div>;
@@ -94,8 +100,8 @@ export default function ClipView() {
         saved={saved}
         following={following}
         isOwn={uid === clip.creatorId}
-        onToggleMute={() => setMuted((m) => !m)}
-        onVolume={(v) => { setVolume(v); setMuted(v === 0); }}
+        onToggleMute={toggleMuted}
+        onVolume={changeVolume}
         onSpeed={setSpeed}
         onLike={(on) => requireAuth(() => {
           const next = on ?? !liked;

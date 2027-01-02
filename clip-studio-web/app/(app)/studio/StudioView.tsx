@@ -6,6 +6,7 @@ import PageHeader from "@/components/PageHeader";
 import BottomNav from "@/components/BottomNav";
 import { BarChart, Donut, LineChart } from "@/components/charts";
 import Loading from "@/components/Loading";
+import LoadError from "@/components/LoadError";
 import { clips, me, type Clip } from "@/lib/mock";
 import { useAuth } from "@/lib/auth";
 import { fetchClipsByCreator, fetchStudio } from "@/lib/data";
@@ -60,7 +61,9 @@ export default function StudioView() {
   const [range, setRange] = useState<Range>(7);
   const { session, ready, openLogin } = useAuth();
   const uid = session?.user.id ?? null;
-  const data = useLoad(`studio:${uid ?? "none"}`, () => (hasSupabase ? (uid ? loadReal(uid) : Promise.resolve(null)) : Promise.resolve(demoData())));
+  const [attempt, setAttempt] = useState(0);
+  const data = useLoad<StudioData | "failed" | null>(`studio:${uid ?? "none"}:${attempt}`, () =>
+    hasSupabase ? (uid ? loadReal(uid).catch(() => "failed" as const) : Promise.resolve(null)) : Promise.resolve(demoData()));
 
   if (hasSupabase && ready && !session) {
     return (
@@ -77,6 +80,7 @@ export default function StudioView() {
       </>
     );
   }
+  if (data === "failed") return (<><PageHeader title="Creator Studio" back /><LoadError what="your analytics" onRetry={() => setAttempt((n) => n + 1)} /><BottomNav /></>);
   if (!data) return (<><PageHeader title="Creator Studio" back /><Loading /><BottomNav /></>);
 
   const days = data.daily.slice(-range);

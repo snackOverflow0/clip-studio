@@ -15,6 +15,7 @@ import {
 } from "@/lib/messages";
 import type { Creator } from "@/lib/mock";
 import { hasSupabase } from "@/lib/supabase";
+import { refreshUnread } from "@/lib/useUnread";
 
 // One conversation. It starts fresh for each person and each account you're signed in with.
 export default function ChatView() {
@@ -107,7 +108,7 @@ function Chat({ me, name }: { me: string; name: string }) {
             return [...(old ?? []).filter((m) => m.createdAt < start), ...latest];
           });
           if (first) setMore(latest.length === PAGE);
-          if (!document.hidden && latest.some((m) => m.recipientId === me && !m.readAt)) markMessagesRead(user.id).catch(() => {});
+          if (!document.hidden && latest.some((m) => m.recipientId === me && !m.readAt)) markMessagesRead(user.id).then(() => refreshUnread(me)).catch(() => {});
         } catch (e) { if (!stopped) setError(failure(e)); }
       };
       isBlocked(me, user.id).then((b) => { if (!stopped) setBlockedState(b); }).catch(() => {});

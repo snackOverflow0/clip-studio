@@ -37,6 +37,7 @@ export default function CreatePage() {
   const countdownTimer = useRef(0);
 
   const [cam, setCam] = useState<CamState>("starting");
+  const [cameraTry, setCameraTry] = useState(0);
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [effect, setEffect] = useState<Effect>(EFFECTS[0]);
   const [showEffects, setShowEffects] = useState(true);
@@ -91,7 +92,7 @@ export default function CreatePage() {
     }
     start();
     return () => { cancelled = true; };
-  }, [facing]);
+  }, [facing, cameraTry]);
 
   // Stop the camera when leaving the page.
   useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
@@ -171,6 +172,7 @@ export default function CreatePage() {
     if (!sound) stream.current.getAudioTracks().forEach((t) => out.addTrack(t));
     const rec = new MediaRecorder(out, { mimeType, videoBitsPerSecond: 2_500_000 });
     chunks.current = [];
+    setError(null);
     rec.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
     rec.onstop = () => finish(new Blob(chunks.current, { type: mimeType.split(";")[0] }), "camera");
     recorder.current = rec;
@@ -221,7 +223,7 @@ export default function CreatePage() {
       <canvas ref={canvas} width={720} height={1280} className="absolute inset-0 h-full w-full object-cover" />
 
       {cam !== "ready" && (
-        <div className="absolute inset-0 grid place-items-center p-8 text-center">
+        <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center p-8 text-center [&_button]:pointer-events-auto">
           {cam === "starting" ? (
             <p className="text-sm text-white/70">Starting camera…</p>
           ) : (
@@ -233,6 +235,9 @@ export default function CreatePage() {
               <button onClick={() => fileInput.current?.click()} className="coral-gradient mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">
                 <UploadIcon width={18} height={18} /> Upload video
               </button>
+              {cam === "denied" && (
+                <button onClick={() => setCameraTry((n) => n + 1)} className="mx-auto mt-3 block rounded-full bg-white/15 px-5 py-2.5 text-sm font-semibold hover:bg-white/25">Try the camera again</button>
+              )}
             </div>
           )}
         </div>

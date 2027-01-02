@@ -8,6 +8,7 @@ import { fileSampleReport, type Reason } from "@/lib/moderation";
 import { useAuth } from "@/lib/auth";
 import { deleteClip, recordShare, reportClip } from "@/lib/data";
 import { hasSupabase } from "@/lib/supabase";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 
 const REASONS = [
   { id: "spam", label: "Spam or misleading" },
@@ -27,6 +28,8 @@ export default function ShareSheet({ clip, onClose, onDeleted }: { clip: Clip | 
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false); // shows the link to copy by hand
+  const computer = useMediaQuery("(hover: hover) and (pointer: fine)");
   const [error, setError] = useState("");
   const { session, requireAuth } = useAuth();
   const uid = session?.user.id ?? null;
@@ -36,14 +39,14 @@ export default function ShareSheet({ clip, onClose, onDeleted }: { clip: Clip | 
   if (!clip) return null;
   const url = typeof window !== "undefined" ? `${window.location.origin}/clip/${clip.id}` : `/clip/${clip.id}`;
   const own = real && !!uid && clip.creatorId === uid;
-  const close = () => { setStep("share"); setError(""); setReason(null); setDetails(""); setCopied(false); onClose(); };
+  const close = () => { setStep("share"); setError(""); setReason(null); setDetails(""); setCopied(false); setCopyFailed(false); onClose(); };
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
+      setCopied(true); setCopyFailed(false);
       if (real) recordShare(clip.id, uid, "link").catch(() => {});
-    } catch { setCopied(false); }
+    } catch { setCopied(false); setCopyFailed(true); }
   };
   const nativeShare = async () => {
     if (navigator.share) {
@@ -54,6 +57,11 @@ export default function ShareSheet({ clip, onClose, onDeleted }: { clip: Clip | 
     } else {
       copy();
     }
+  };
+
+  const facebook = () => {
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, "_blank", "noopener,width=640,height=640");
+    if (real) recordShare(clip.id, uid, "other").catch(() => {});
   };
 
   const remove = async () => {
@@ -71,9 +79,16 @@ export default function ShareSheet({ clip, onClose, onDeleted }: { clip: Clip | 
           <div className="grid grid-cols-4 gap-3">
             <ShareTile label={copied ? "Copied" : "Copy link"} onClick={copy} color="bg-dark-gray">{copied ? <CheckIcon /> : <span className="text-lg">🔗</span>}</ShareTile>
             <ShareTile label="Share" onClick={nativeShare} color="coral-gradient"><ShareIcon filled strokeWidth={0} /></ShareTile>
-            <ShareTile label="Messenger" onClick={nativeShare} color="bg-[#0a7cff]"><span className="text-lg">💬</span></ShareTile>
-            <ShareTile label="Facebook" onClick={nativeShare} color="bg-[#1877f2]"><span className="text-lg font-bold">f</span></ShareTile>
+            {/* Messenger is in a phone's own share menu. Computers have no page to share to it. */}
+            {!computer && <ShareTile label="Messenger" onClick={nativeShare} color="bg-[#0a7cff]"><span className="text-lg">💬</span></ShareTile>}
+            <ShareTile label="Facebook" onClick={facebook} color="bg-[#1877f2]"><span className="text-lg font-bold">f</span></ShareTile>
           </div>
+          {copyFailed && (
+            <label className="mt-4 block text-sm">
+              Couldn&apos;t copy the link. Copy it from here:
+              <input readOnly value={url} onFocus={(e) => e.target.select()} className="input mt-1.5" />
+            </label>
+          )}
           {!own ? (
             <button
               onClick={() => setStep("report")}

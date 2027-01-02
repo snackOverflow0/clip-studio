@@ -21,9 +21,12 @@ export default function LiveStudio() {
   const room = useRef<LiveRoom | null>(null);
   const caster = useRef<LiveBroadcaster | null>(null);
   const totals = useRef({ peak: 0, hearts: 0, comments: 0, viewers: 0 });
+  const onAir = useRef<LiveStream | null>(null); // the LIVE to end if the host leaves
+  const here = useRef(true);
 
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [cam, setCam] = useState<"starting" | "on" | "off">("starting");
+  const [cameraTry, setCameraTry] = useState(0);
   const [micOn, setMicOn] = useState(true);
   const [title, setTitle] = useState("");
   const [stream, setStream] = useState<LiveStream | null>(null);
@@ -58,7 +61,7 @@ export default function LiveStudio() {
     return () => { cancelled = true; };
     // micOn is applied separately below; restarting the camera for it would drop viewers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [facing]);
+  }, [facing, cameraTry]);
 
   useEffect(() => { media.current?.getAudioTracks().forEach((t) => { t.enabled = micOn; }); }, [micOn]);
   useEffect(() => () => media.current?.getTracks().forEach((t) => t.stop()), []);
@@ -72,6 +75,24 @@ export default function LiveStudio() {
       totals.current.hearts++;
       addFloatingHeart(setHearts, m.hue);
     }
+  }, []);
+
+  // Leaving for another page ends the LIVE, because the camera stops. This page stays mounted in
+  // the background, so it also goes back to the preview for next time. Keep this above the room's
+  // effect: the goodbye has to go out before the room closes.
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+      const s = onAir.current;
+      onAir.current = null;
+      if (s) {
+        const { peak, hearts, comments } = totals.current;
+        room.current?.send({ t: "end", from: s.hostId });
+        endLive(s.id, { peak, hearts, comments }).catch(() => {});
+      }
+      setStream(null); setEnded(null); setLines([]); setHearts([]); setViewers(0);
+    };
   }, []);
 
   // While live: the room, a clock, and a check-in every 10 s so the stream stays listed.
@@ -112,6 +133,9 @@ export default function LiveStudio() {
     setStarting(true); setError("");
     try {
       const s = await startLive(session.user.id, title);
+      if (!here.current) { await endLive(s.id, { peak: 0, hearts: 0, comments: 0 }); return; } // left while it was starting
+      onAir.current = s;
+      totals.current = { peak: 0, hearts: 0, comments: 0, viewers: 0 };
       const t = Date.now();
       setStartedAt(t); setNow(t);
       setStream(s);
@@ -123,6 +147,7 @@ export default function LiveStudio() {
   const end = async () => {
     if (!stream) { router.back(); return; }
     const t = totals.current;
+    onAir.current = null;
     room.current?.send({ t: "end", from: stream.hostId });
     setEnded({ seconds: Math.round((Date.now() - startedAt) / 1000), peak: t.peak, hearts: t.hearts, comments: t.comments });
     setStream(null);
@@ -172,7 +197,7 @@ export default function LiveStudio() {
   return (
     <div className="relative flex-1 overflow-hidden bg-black text-white lg:my-4 lg:h-[calc(100dvh-2rem)] lg:w-auto lg:flex-none lg:self-center lg:aspect-[9/16] lg:rounded-2xl lg:shadow-2xl">
       <video ref={video} playsInline muted className={`absolute inset-0 h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`} />
-      {cam === "off" && <div className="absolute inset-0 grid place-items-center bg-charcoal p-8 text-center text-sm text-white/70">Allow the camera and microphone to go live.</div>}
+      {cam === "off" && <div className="absolute inset-0 bg-charcoal" />}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/60" />
 
       {/* Top bar */}
@@ -208,6 +233,12 @@ export default function LiveStudio() {
               <button onClick={goLive} disabled={starting || cam !== "on"} className="mt-3 h-11 w-full rounded-full bg-coral-fill text-sm font-bold hover:bg-coral-fill-hover disabled:opacity-50">
                 {starting ? "Starting…" : "Go LIVE"}
               </button>
+              {cam === "off" && (
+                <div role="alert" className="mt-3 flex items-center justify-between gap-3 text-sm">
+                  <p>Allow the camera and microphone for this site, then try again.</p>
+                  <button onClick={() => { setCam("starting"); setCameraTry((n) => n + 1); }} className="h-10 shrink-0 rounded-full bg-white/15 px-4 font-semibold hover:bg-white/25">Try again</button>
+                </div>
+              )}
               {error && <p role="alert" className="mt-2 text-xs text-coral-ink">{error}</p>}
             </>
           )}

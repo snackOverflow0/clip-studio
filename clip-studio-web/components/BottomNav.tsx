@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Avatar from "./Avatar";
 import { CompassIcon, HomeIcon, InboxIcon, PlusIcon, UserIcon } from "./icons";
+import UnreadBadge from "./UnreadBadge";
 import { useAuth } from "@/lib/auth";
+import { useUnread } from "@/lib/useUnread";
 
 // Bottom tab bar on phones: Home, Explore, coral "+", Inbox, Profile.
 // Create, Inbox and Profile need an account, so signed-out taps open the login modal.
@@ -12,6 +14,7 @@ import { useAuth } from "@/lib/auth";
 export default function BottomNav({ overlay = false }: { overlay?: boolean }) {
   const path = usePathname();
   const { session, user, openLogin } = useAuth();
+  const unread = useUnread(session?.user.id);
 
   const item = (href: string, label: string, Icon: typeof HomeIcon, needsAuth = false) => {
     const active = href === "/" ? path === "/" : path.startsWith(href);
@@ -22,6 +25,7 @@ export default function BottomNav({ overlay = false }: { overlay?: boolean }) {
       <>
         {href === "/profile" && user ? <Avatar user={user} size={24} /> : <Icon width={24} height={24} filled={active && Icon === HomeIcon} />}
         {label}
+        {href === "/inbox" && <UnreadBadge count={unread} className="absolute left-1/2 top-0.5 ml-1" />}
       </>
     );
     if (needsAuth && !session) return <button key={href} onClick={() => openLogin()} className={cls}>{inner}</button>;

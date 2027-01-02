@@ -4,15 +4,17 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import Avatar from "@/components/Avatar";
+import Loading from "@/components/Loading";
 import { useAuth } from "@/lib/auth";
 import { deleteAvatar, updateProfile, uploadAvatar } from "@/lib/data";
 import { me as sampleMe } from "@/lib/mock";
 import { squarePhoto } from "@/lib/photo";
+import { hasSupabase } from "@/lib/supabase";
 
 // Edit photo, name, username and bio. Saved to your Supabase profile when signed in.
 export default function EditProfilePage() {
   const router = useRouter();
-  const { session, user, refreshProfile } = useAuth();
+  const { ready, session, user, refreshProfile, openLogin } = useAuth();
   const me = user ?? sampleMe;
   const [form, setForm] = useState({ displayName: me.displayName, username: me.username, bio: me.bio });
   const [busy, setBusy] = useState(false);
@@ -24,9 +26,11 @@ export default function EditProfilePage() {
   const usernameOk = /^[a-z0-9_.]{3,24}$/.test(form.username);
 
   // When the real profile arrives (after sign-in loads), fill the form with it.
-  const [filledFor, setFilledFor] = useState(user);
-  if (user && user !== filledFor) {
-    setFilledFor(user);
+  // Only once for each account: the profile also loads again when you come back to the tab, and
+  // that must not replace what you typed.
+  const [filledFor, setFilledFor] = useState(user?.id);
+  if (user && user.id !== filledFor) {
+    setFilledFor(user.id);
     setForm({ displayName: user.displayName, username: user.username, bio: user.bio });
   }
 
@@ -66,6 +70,23 @@ export default function EditProfilePage() {
       router.push("/profile");
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't save."); } finally { setBusy(false); }
   };
+
+  // The sample account is only for running the app without a database.
+  if (hasSupabase && !user) {
+    return (
+      <>
+        <PageHeader title="Edit profile" back />
+        {!ready || session ? <Loading /> : (
+          <main className="grid flex-1 place-items-center px-8 text-center">
+            <div>
+              <h2 className="text-lg font-bold">Log in to edit your profile</h2>
+              <button onClick={() => openLogin()} className="mt-5 rounded-lg bg-coral-fill px-8 py-2.5 text-sm font-bold text-white hover:bg-coral-fill-hover">Log in</button>
+            </div>
+          </main>
+        )}
+      </>
+    );
+  }
 
   return (
     <>

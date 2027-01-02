@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Timeline from "@/components/editor/Timeline";
 import MusicSheet from "@/components/MusicSheet";
 import {
-  ArrowLeftIcon, ChevronRightIcon, ExpandIcon, FilterIcon, MusicIcon, PauseIcon, PlayIcon, PlusIcon,
+  ArrowLeftIcon, ChevronRightIcon, ExpandIcon, FilterIcon, MinusIcon, MusicIcon, PauseIcon, PlayIcon, PlusIcon,
   RedoIcon, ScissorsIcon, SparklesIcon, StickerIcon, TextIcon, UndoIcon, XIcon,
 } from "@/components/icons";
 import { useMounted } from "@/lib/useMounted";
@@ -23,6 +23,7 @@ interface Layers { texts: TextLayer[]; stickers: StickerLayer[]; filter: string;
 // A new sticker lands somewhere near the middle so several don't stack exactly.
 const scatter = () => ({ x: 0.3 + Math.random() * 0.4, y: 0.3 + Math.random() * 0.3 });
 const TEXT_SIZE = 26;
+const SIZES = { text: { min: 14, max: 72 }, sticker: { min: 28, max: 180 } };
 const layerId = (prefix: string) => `${prefix}${Date.now()}`;
 
 const STICKERS = ["😍", "🔥", "✨", "💖", "😂", "🎉", "👑", "🌸", "😎", "💯", "🌊", "🍜"];
@@ -116,6 +117,22 @@ function Editor() {
     commit({ ...layers, texts: layers.texts.filter((t) => t.id !== id), stickers: layers.stickers.filter((s) => s.id !== id) });
     setSelected(null);
   };
+
+  // Each tap makes the selected text or sticker a fifth bigger or smaller. Text wraps again to fit.
+  const resized = (size: number, { min, max }: { min: number; max: number }, dir: 1 | -1) =>
+    Math.min(max, Math.max(min, Math.round(dir > 0 ? size * 1.2 : size / 1.2)));
+  const resize = (dir: 1 | -1) => commit({
+    ...layers,
+    texts: layers.texts.map((t) => {
+      if (t.id !== selected) return t;
+      const size = resized(t.size, SIZES.text, dir);
+      return { ...t, size, text: wrapText(t.text, size) };
+    }),
+    stickers: layers.stickers.map((s) => (s.id === selected ? { ...s, size: resized(s.size, SIZES.sticker, dir) } : s)),
+  });
+  const chosenText = layers.texts.find((t) => t.id === selected);
+  const chosen = chosenText ?? layers.stickers.find((s) => s.id === selected);
+  const limits = chosenText ? SIZES.text : SIZES.sticker;
 
   // Drag text and stickers around the preview.
   const onStageMove = (e: React.PointerEvent) => {
@@ -244,12 +261,14 @@ function Editor() {
               <PlayIcon width={28} height={28} />
             </span>
           )}
-          {selected && (
-            <button onClick={() => removeLayer(selected)} className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-3 py-1.5 text-xs font-semibold text-white">
-              <XIcon width={14} height={14} /> Delete
-            </button>
-          )}
         </div>
+        {chosen && (
+          <div className="absolute right-2 top-2 flex gap-1.5 text-xs font-semibold text-white">
+            <button onClick={() => resize(-1)} disabled={chosen.size <= limits.min} aria-label="Make it smaller" className="grid size-9 place-items-center rounded-full bg-black/60 disabled:opacity-40"><MinusIcon width={16} height={16} /></button>
+            <button onClick={() => resize(1)} disabled={chosen.size >= limits.max} aria-label="Make it bigger" className="grid size-9 place-items-center rounded-full bg-black/60 disabled:opacity-40"><PlusIcon width={16} height={16} /></button>
+            <button onClick={() => removeLayer(chosen.id)} className="inline-flex h-9 items-center gap-1 rounded-full bg-black/60 px-3"><XIcon width={14} height={14} /> Delete</button>
+          </div>
+        )}
       </div>
 
       {/* Transport */}
@@ -267,13 +286,8 @@ function Editor() {
 
       <div className="no-scrollbar flex-1 overflow-y-auto px-4 pb-[max(env(safe-area-inset-bottom),16px)] lg:max-h-[calc(100dvh-7rem)] lg:px-0">
         <h2 className="mb-3 hidden text-sm font-semibold lg:block">Timeline</h2>
-        <div className="flex items-center gap-2">
-          <div className="flex-1">
-            <Timeline url={draft.url} duration={draft.duration} start={draft.trimStart} end={draft.trimEnd} current={time} onChange={setTrim}
-              onSeek={(t) => { if (video.current) video.current.currentTime = t; }} />
-          </div>
-          <Link href="/create" aria-label="Add more footage" className="mb-5 grid size-9 place-items-center rounded-lg bg-surface"><PlusIcon width={18} height={18} /></Link>
-        </div>
+        <Timeline url={draft.url} duration={draft.duration} start={draft.trimStart} end={draft.trimEnd} current={time} onChange={setTrim}
+          onSeek={(t) => { if (video.current) video.current.currentTime = t; }} />
 
         {/* Tools */}
         <div className="mt-3 grid grid-cols-5 gap-2">

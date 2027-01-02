@@ -98,7 +98,7 @@ function Publish() {
   };
 
   // With Supabase: wait for the edited video, upload it and the cover to Storage, then save the clip row.
-  const postReal = () => requireAuth(async () => {
+  const postReal = () => requireAuth(() => askBeforeClosing(async () => {
     if (!draft || posting || !session) return;
     setPostError(""); setPosting(1);
     try {
@@ -123,7 +123,7 @@ function Publish() {
       setPosting(0);
       setPostError(e instanceof Error ? e.message : "Upload failed. Try again.");
     }
-  });
+  }));
 
   const post = async () => {
     if (hasSupabase) { postReal(); return; }
@@ -271,7 +271,7 @@ function Publish() {
         {posting > 0 ? (
           <div>
             <div className="h-2 overflow-hidden rounded-full bg-surface"><div className="coral-gradient h-full transition-all" style={{ width: `${waiting ? savedPct : posting}%` }} /></div>
-            <p className="mt-1.5 text-center text-xs text-muted">{waiting ? `Saving your edits… ${savedPct}%. Keep this page open.` : `Posting… ${posting}%`}</p>
+            <p className="mt-1.5 text-center text-xs text-muted">{waiting ? `Saving your edits… ${savedPct}%. Keep this page open.` : `Posting… ${posting}%. Keep this page open.`}</p>
           </div>
         ) : (
           <>
@@ -284,6 +284,13 @@ function Publish() {
       </div>
     </>
   );
+}
+
+/** Runs `work`; closing or reloading the page before it finishes makes the browser ask first. */
+async function askBeforeClosing(work: () => Promise<void>) {
+  const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+  window.addEventListener("beforeunload", ask);
+  try { await work(); } finally { window.removeEventListener("beforeunload", ask); }
 }
 
 function Toggle({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {

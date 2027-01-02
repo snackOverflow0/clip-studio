@@ -2,6 +2,48 @@
 
 Decisions and next steps for Clip Studio.
 
+## Daily improvements (Jan 2, 2027)
+
+**Decisions**
+- Search looks through all hashtags that have clips (`searchTags`), not only the 20 trending ones.
+- A link to a clip with `?comments` opens its comments. Inbox uses it for comments and replies.
+- Text and stickers can be resized in the editor, in steps of a fifth.
+- Clip grids show covers and load a video only for its hover preview. The feed loads the clip on screen and the next one.
+- "About" and "Terms and privacy" are gone from the sidebar until those pages exist.
+- No database change was needed.
+
+**Known limits**
+- Clips posted without a cover still load a little of their video in grids.
+- The number of clips beside a hashtag in search can include clips that moderators removed.
+
+## Daily improvements (Jan 1, 2027)
+
+**Decisions**
+- Coming back to the browser tab no longer reloads every screen or resets the Edit profile form.
+- Logging out clears the likes, favorites and follows on screen. Edit profile asks signed-out visitors to log in.
+- A LIVE counts as ended when its host hasn't checked in for 30 seconds and no video arrives (`isOver` in `lib/live.ts`).
+- Sound and volume are shared by all clips (`lib/useSound.ts`) until a reload, because browsers block sound on a fresh page.
+- Every page has its own tab title. Pages that run in the browser set it in a `layout.tsx` beside them.
+- No database change was needed.
+
+**Known limits**
+- A viewer whose device clock is wrong by more than 30 seconds may see "ended" for a moment while a LIVE connects slowly.
+
+## Daily improvements (Dec 31, 2026)
+
+**Decisions**
+- Leaving the LIVE page ends the LIVE. Leaving Laser Tag closes a room nobody joined.
+- Inbox has a badge with unread notifications plus unread messages (`lib/useUnread.ts`). Notifications count as read after Read all.
+- The browser asks before closing the page while a clip is posting. If posting fails, the uploaded files are deleted.
+- Comments, search, hashtags, Inbox and Creator Studio say when they couldn't load, like clips and profiles already did.
+- The editor's + button is gone, because the editor works with one clip and the button started over.
+- Facebook opens its own share window. Messenger only shows on phones, in the phone's share menu.
+- No database change was needed.
+
+**Known limits**
+- Until `0018` is run on the live database, the Inbox badge counts notifications only.
+- Hashtags stop at letters like ñ ("#Parañaque" becomes "#Para"), in the app and in the database. Fixing it needs a migration.
+
 ## Daily improvements (Dec 30, 2026)
 
 **Decisions**

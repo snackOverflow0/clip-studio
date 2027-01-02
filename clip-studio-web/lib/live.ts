@@ -51,6 +51,12 @@ export async function fetchLive(id: string): Promise<LiveStream | null> {
   return data ? toStream(data as unknown as Row) : null;
 }
 
+/** Is this LIVE over? Also true when its host disappeared (closed the browser, lost power) without ending it. */
+export async function isOver(id: string): Promise<boolean> {
+  const { data } = (await supabase?.from("live_streams").select("status, last_seen_at").eq("id", id).maybeSingle()) ?? {};
+  return !!data && (data.status === "ended" || Date.now() - new Date(data.last_seen_at).getTime() > FRESH_MS);
+}
+
 export async function startLive(hostId: string, title: string): Promise<LiveStream> {
   if (!supabase) throw new Error("LIVE needs the Supabase connection.");
   // Close anything left open from an earlier tab (one live at a time).
