@@ -453,6 +453,20 @@ export async function searchProfiles(q: string): Promise<Creator[]> {
   return rows.map((r) => creatorFromProfile(r, byId.get(r.id)));
 }
 
+/** Hashtags containing the words, most used first. */
+export async function searchTags(q: string, limit = 20): Promise<{ tag: string; clips: number }[]> {
+  // Hashtags only have these characters, so anything else can't match.
+  const word = q.trim().toLowerCase().replace(/^#/, "");
+  if (!supabase || !/^[a-z0-9_]+$/.test(word)) return [];
+  const { data, error } = await supabase.from("hashtags").select("tag, clip_hashtags(count)").ilike("tag", like(word)).limit(100);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as { tag: string; clip_hashtags: { count: number }[] }[])
+    .map((t) => ({ tag: t.tag, clips: t.clip_hashtags[0]?.count ?? 0 }))
+    .filter((t) => t.clips > 0) // the tag stays when its last clip is deleted
+    .sort((a, b) => b.clips - a.clips)
+    .slice(0, limit);
+}
+
 export async function fetchTrendingTags(limit = 12): Promise<{ tag: string; clips: number }[]> {
   if (!supabase) return [];
   const { data } = await supabase.rpc("trending_hashtags", { p_limit: limit });

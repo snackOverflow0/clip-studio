@@ -9,7 +9,7 @@ import Avatar from "@/components/Avatar";
 import ThemeToggle from "@/components/ThemeToggle";
 import { SearchIcon, TargetIcon, VerifiedIcon, XIcon } from "@/components/icons";
 import { clips as sampleClips, creators as sampleCreators, trendingTags as sampleTags, type Clip } from "@/lib/mock";
-import { fetchExplore, fetchTrendingTags, searchClips, searchProfiles } from "@/lib/data";
+import { fetchExplore, fetchTrendingTags, searchClips, searchProfiles, searchTags } from "@/lib/data";
 import { hasSupabase } from "@/lib/supabase";
 import { useLoad } from "@/lib/useLoad";
 import Loading from "@/components/Loading";
@@ -79,15 +79,16 @@ function Explore({ initial }: { initial: string }) {
       return {
         clips: sampleClips.filter((c) => c.caption.toLowerCase().includes(debounced) || c.sound.toLowerCase().includes(debounced)),
         people: sampleCreators.filter((u) => u.username.includes(debounced) || u.displayName.toLowerCase().includes(debounced)),
+        tags: sampleTags.filter((t) => t.tag.toLowerCase().includes(debounced)),
       };
     }
     try {
-      const [c, p] = await Promise.all([searchClips(debounced), searchProfiles(debounced)]);
-      return { clips: c, people: p };
+      const [clips, people, tags] = await Promise.all([searchClips(debounced), searchProfiles(debounced), searchTags(debounced)]);
+      return { clips, people, tags };
     } catch { return "failed"; }
   });
   const failed = !!query && found === "failed" && debounced === query;
-  const results = query ? (found && found !== "failed" && debounced === query ? { ...found, tags: (tags ?? []).filter((t) => t.tag.toLowerCase().includes(query)) } : undefined) : null;
+  const results = query ? (found && found !== "failed" && debounced === query ? found : undefined) : null;
 
   // How many results each tab has, so an empty tab can say so and point to the others.
   const counts = results && { clips: results.clips.length, people: results.people.length, tags: results.tags.length };
