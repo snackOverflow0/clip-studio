@@ -8,7 +8,7 @@ import Avatar from "./Avatar";
 import { HeartIcon, PlayIcon } from "./icons";
 
 // Portrait thumbnail used in grids (Explore, hashtags, profiles).
-// Shows the first frame over the clip's gradient, and plays a silent preview while the
+// Shows the clip's cover (or the first frame, if it has none) over its gradient, and plays a silent preview while the
 // pointer rests on it (or it has keyboard focus).
 // `details` adds the caption, creator and likes under the thumbnail, as on Explore.
 export default function ClipTile({
@@ -21,6 +21,7 @@ export default function ClipTile({
     const v = video.current;
     if (!v) return;
     if (on && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.play().catch(() => {});
+    else if (clip.posterUrl) v.load(); // back to the cover
     else { v.pause(); v.currentTime = 1; }
   };
 
@@ -38,11 +39,12 @@ export default function ClipTile({
       >
         <video
           ref={video}
-          src={`${clip.videoUrl}#t=1`}
+          src={clip.posterUrl ? clip.videoUrl : `${clip.videoUrl}#t=1`}
+          poster={clip.posterUrl ?? undefined}
           muted
           loop
           playsInline
-          preload="metadata"
+          preload={clip.posterUrl ? "none" : "metadata"}
           className="h-full w-full object-cover"
           aria-hidden
         />
