@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Avatar from "./Avatar";
 import LoadError from "./LoadError";
 import { HeartIcon, SmileIcon, XIcon } from "./icons";
 import { useAuth } from "@/lib/auth";
 import { addComment, deleteComment, fetchCommentLikes, fetchComments, setCommentLiked } from "@/lib/data";
 import { comments as sampleComments, creatorById, type Clip, type Comment } from "@/lib/mock";
-import { compact } from "@/lib/format";
+import { captionParts, compact } from "@/lib/format";
 import { useDialogFocus } from "@/lib/useDialogFocus";
 
 // Comments: a bottom sheet on phones, a panel on the right on computers.
@@ -115,11 +116,14 @@ export default function CommentsSheet({
     const count = c.likes + (on ? 1 : 0) - (likedBefore.has(c.id) ? 1 : 0);
     return (
       <div className="flex gap-3">
-        <Avatar user={u} size={size} />
+        <Link href={`/u/${u.username}`} aria-hidden tabIndex={-1} className="shrink-0 self-start"><Avatar user={u} size={size} /></Link>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-muted">{u.username}</p>
+          <p className="text-[13px] font-semibold text-muted"><Link href={`/u/${u.username}`} className="hover:underline">{u.username}</Link></p>
           <p className="mt-0.5 break-words text-sm leading-snug">
-            {answers && <span className="font-semibold text-muted">@{authorOf(answers).username} </span>}{c.body}
+            {answers && <span className="font-semibold text-muted">@{authorOf(answers).username} </span>}
+            {captionParts(c.body).map((p, i) => p.kind === "mention"
+              ? <Link key={i} href={`/u/${p.text.slice(1).toLowerCase()}`} className="font-semibold hover:underline">{p.text}</Link>
+              : <Fragment key={i}>{p.text}</Fragment>)}
           </p>
           <p className="mt-1 text-xs text-muted">
             {c.ago}
